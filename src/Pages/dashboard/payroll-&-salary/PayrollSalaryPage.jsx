@@ -1100,8 +1100,8 @@ function AllowanceTab({ filters, onFilterChange, payrollSalary }) {
               )}
               {allowanceRequests.map((request) => (
                 <TableRow key={request._id} className="hover:bg-muted/25">
-                  <TableCell className="max-w-[240px] px-3 py-3 text-xs font-semibold" title={request.reason || undefined}>
-                    <span className="block truncate">{request.reason || getPayrollRequestReference(request, 'Allowance')}</span>
+                  <TableCell className="max-w-[240px] px-3 py-3 text-xs font-semibold" title={(typeof request.allowanceName === 'string' && request.allowanceName.trim()) || request.reason || undefined}>
+                    <span className="block truncate">{(typeof request.allowanceName === 'string' && request.allowanceName.trim()) || request.reason || getPayrollRequestReference(request, 'Allowance')}</span>
                   </TableCell>
                   <TableCell className="whitespace-nowrap px-3 py-3 text-xs">—</TableCell>
                   <TableCell className="whitespace-nowrap px-3 py-3 text-xs font-semibold">{currency(request.requestedAmount)}</TableCell>
