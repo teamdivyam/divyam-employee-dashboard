@@ -32,7 +32,15 @@ export default function LinkedToSelect({ expenseFor, value, displayName, error, 
         expenseFor, page: pageParam, limit: 25, search: debouncedSearch, signal,
       });
       if (response.data?.success === false) throw new Error("Unable to load linked records");
-      return response.data.data;
+      const data = response.data.data;
+      const records = expenseFor === "Event" ? data.events ?? data.items : data.items;
+      return {
+        ...data,
+        items: (records || []).map((item) => ({
+          ...item,
+          name: expenseFor === "Event" ? item.eventName || item.name : item.name,
+        })),
+      };
     },
     getNextPageParam: (lastPage) => {
       const page = Number(lastPage.pagination?.page);
