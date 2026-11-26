@@ -10,7 +10,6 @@ import AdminService from '../../../services/event-booking-workspace.service';
 import { Badge } from '@components/components/ui/badge';
 import { Button } from '@components/components/ui/button';
 import { Card, CardContent } from '@components/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@components/components/ui/dialog';
 import { Input } from '@components/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@components/components/ui/select';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from './components/EventTable';
@@ -229,16 +228,16 @@ export default function EventInventoryPage() {
   const [selectedRequirement, setSelectedRequirement] = useState(null);
   const [selectedVendorPreference, setSelectedVendorPreference] = useState(null);
   const [companyRequirementOpen, setCompanyRequirementOpen] = useState(false);
-  const [showCompanyAllocationForm, setShowCompanyAllocationForm] = useState(false);
+  const showCompanyAllocationForm = searchParams.get('action') === 'add-company-requirement';
+  const setCompanyAllocationPage = (open) => {
+    const next = new URLSearchParams(searchParams);
+    if (open) next.set('action', 'add-company-requirement');
+    else next.delete('action');
+    next.delete('tab'); // Return to this event's Company requirements.
+    setSearchParams(next, { replace: !open });
+  };
   const [vendorRequirementOpen, setVendorRequirementOpen] = useState(false);
 
-  useEffect(() => {
-    if (searchParams.get('action') !== 'add-company-requirement') return;
-    setShowCompanyAllocationForm(true);
-    const next = new URLSearchParams(searchParams);
-    next.delete('action');
-    setSearchParams(next, { replace: true });
-  }, [searchParams, setSearchParams]);
 
   const { booking, bookingQuery } = useOutletContext();
   const inventoryQuery = useQuery({ queryKey: ['event-booking-inventory', eventId], queryFn: async () => {
@@ -363,7 +362,7 @@ export default function EventInventoryPage() {
     setSelectedRequirement(null);
     setSelectedVendorPreference(null);
     if (source === 'Company') {
-      setShowCompanyAllocationForm(true);
+      setCompanyAllocationPage(true);
       return;
     }
     if (!customerId) {
@@ -383,28 +382,26 @@ export default function EventInventoryPage() {
     setCompanyRequirementOpen(true);
   };
 
-  return <div className="min-w-0 space-y-3">
-    <EventSummaryCards metrics={metrics} />
-    <div id="event-inventory"><EventInventoryPanel eventId={eventId} booking={booking} data={inventoryData} onAdd={openAdd} onView={openView} /></div>
-    <InventoryRequirementDialog open={companyRequirementOpen} onOpenChange={(open) => { setCompanyRequirementOpen(open); if (!open) setSelectedRequirement(null); }} requirement={selectedRequirement} functions={functions} employees={employees} vendors={vendors} source="Company" saving={inventoryMutation.isPending} onSave={(payload) => inventoryMutation.mutate(payload)} />
-    <Dialog open={showCompanyAllocationForm} onOpenChange={setShowCompanyAllocationForm}>
-      <DialogContent className="h-[92vh] max-w-[96vw] overflow-y-auto p-5 sm:max-w-6xl">
-        <DialogHeader className="sr-only"><DialogTitle>Create Company Inventory Allocation</DialogTitle></DialogHeader>
+  if (showCompanyAllocationForm) return (
         <CreateEventAllocationPage
+          companyRequirementMode
           initialEvent={booking}
-          hideCloseButton
-          hideBackButton
           RequirementWorkspace={AllocationRequirementWorkspace}
-          onBack={() => setShowCompanyAllocationForm(false)}
+          onBack={() => setCompanyAllocationPage(false)}
           onCreated={async () => {
-            setShowCompanyAllocationForm(false);
+            setCompanyAllocationPage(false);
             await queryClient.invalidateQueries({ queryKey: ["inventoryv2-allocations"] });
             await queryClient.invalidateQueries({ queryKey: ["inventoryv2-allocation-detail"] });
             await Promise.all([inventoryQuery.refetch(), bookingQuery.refetch()]);
           }}
         />
-      </DialogContent>
-    </Dialog>
+  );
+
+  return <div className="min-w-0 space-y-3">
+    <EventSummaryCards metrics={metrics} />
+    <div id="event-inventory"><EventInventoryPanel eventId={eventId} booking={booking} data={inventoryData} onAdd={openAdd} onView={openView} /></div>
+    <InventoryRequirementDialog open={companyRequirementOpen} onOpenChange={(open) => { setCompanyRequirementOpen(open); if (!open) setSelectedRequirement(null); }} requirement={selectedRequirement} functions={functions} employees={employees} vendors={vendors} source="Company" saving={inventoryMutation.isPending} onSave={(payload) => inventoryMutation.mutate(payload)} />
+
     <VendorRequirementDialog
       open={vendorRequirementOpen}
       onOpenChange={(open) => {
