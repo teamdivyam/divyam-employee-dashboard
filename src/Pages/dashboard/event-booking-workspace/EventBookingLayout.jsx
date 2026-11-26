@@ -148,6 +148,13 @@ export default function EventBookingLayout() {
       </div>
     );
 
+  // Keep the existing event loader and authorization; show only its child form.
+  if (isInventory && searchParams.get('action') === 'add-company-requirement') {
+    return <div className="crm-page min-w-0 p-3 sm:p-4 lg:p-5">
+      <Outlet context={{ booking, bookingQuery, openBookingEdit: () => setBookingFormOpen(true), openBookingSnapshotEdit: () => setBookingFormOpen(true) }} />
+    </div>;
+  }
+
   return (
     <div ref={inventoryScrollRef} data-event-inventory-page={isInventory || undefined} className="crm-page relative h-[calc(100dvh-4rem)] min-w-0 overflow-auto [&_input[placeholder^='Search']::placeholder]:text-xs [&_input[placeholder^='Search']:focus-visible]:border-primary [&_input[type='search']::placeholder]:text-xs [&_input[type='search']:focus-visible]:border-primary">
       <div className={isInventory ? "contents" : "sticky top-0 z-20 space-y-3 bg-background p-3 pb-4 sm:p-4 lg:p-5 lg:pb-4"}>

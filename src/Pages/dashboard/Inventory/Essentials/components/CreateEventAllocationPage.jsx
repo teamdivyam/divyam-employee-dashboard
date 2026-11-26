@@ -1,3 +1,5 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@components/components/ui/dialog";
+import { companyRequirementContinuation } from "../companyRequirementContinuation";
 import { continuationAllocation } from "../eventAllocationRows";
 import { saveAllocationContinuation } from "../allocationAmendment";
 import { canEditAllocationRequirements } from "../allocationEditAccess";
@@ -106,13 +108,14 @@ const formatCategoryLabel = (val) => {
     .join(" ");
 };
 
-export default function CreateEventAllocationPage({ onBack, RequirementWorkspace, onRequirementWorkspaceChange, initialEvent = null, onCreated, hideCloseButton = false, hideBackButton = false, reviewAllocation = null, onPrepare, preparePending = false, prepareError = "", onReviewUpdated }) {
+export default function CreateEventAllocationPage({ onBack, RequirementWorkspace, onRequirementWorkspaceChange, initialEvent = null, onCreated, companyRequirementMode = false, hideCloseButton = false, hideBackButton = false, reviewAllocation = null, onPrepare, preparePending = false, prepareError = "", onReviewUpdated }) {
   const AdminV2Service = useEventInventoryService();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { data: authSession } = useAuthSession();
 
   const isReview = Boolean(reviewAllocation);
+  const [creationDetailsOpen, setCreationDetailsOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState(null);
   const planSources = usePlanningSources(true);
   const pageTitle = isReview ? "Prepare Issue" : "Create Allocation";
@@ -509,7 +512,12 @@ export default function CreateEventAllocationPage({ onBack, RequirementWorkspace
       // an explicitly selected allocation always retains priority and its lifecycle checks.
       const requestedAllocationId = searchParams.get("allocationId")
         || savedRequirementLines.find(line => line.allocationStatus === "Draft")?.allocationId;
-      const saved = continuationAllocation(savedRequirementLines, requestedAllocationId);
+      const candidate = continuationAllocation(savedRequirementLines, requestedAllocationId);
+      // Event-level additions must not amend a legacy draft whose item identities
+      // are absent from the current catalog. Preserve that draft; create new rows.
+      const saved = companyRequirementMode && !searchParams.get("allocationId")
+        ? companyRequirementContinuation(candidate, savedRequirementLines, inventoryItems)
+        : candidate;
       const res = await saveAllocationContinuation(saved, payload, AdminV2Service);
       return res.data;
     },
@@ -560,6 +568,44 @@ export default function CreateEventAllocationPage({ onBack, RequirementWorkspace
   };
 
   const submissionPending = isReview ? preparePending : submitMutation.isPending;
+
+  if (companyRequirementMode && !isReview) {
+    return <>
+      <RequirementWorkspace compactHeader highlightCategoryHeaders
+        allocation={{ event: selectedEventId, eventName: selectedEvent?.eventName || initialEvent?.eventName, eventDate: selectedEvent?.eventDate || initialEvent?.eventDate, venue: selectedEvent?.venue || initialEvent?.venue, city: selectedEvent?.city || initialEvent?.city, planning, plannedIssueDate }}
+        booking={selectedEvent || initialEvent}
+        persistedSelections={savedRequirementLines.map(line => ({ item: line.itemId, requiredQuantity: line.requiredQty, sourceLocation: line.sourceLocation, planning: line.planning, allocationPlanning: line.allocationPlanning || planning }))}
+        initialSelections={pendingRequirementLines.map(line => ({ item: line.itemId, itemName: line.itemName, requiredQuantity: line.requiredQty, sourceLocation: line.sourceLocation, planning: line.planning, preview: inventoryItems.find(item => item._id === line.itemId) || {} }))}
+        onPlanningChange={setPlanning}
+        onSourceAllocationChange={id => setPlanning(current => ({ ...current, designatedSourceAllocation: id }))}
+        defaultSourceLocation="main_store" showLineNotes={false}
+        isPending={submitMutation.isPending || creationDetailsOpen}
+        submitDisabled={requirementsUnavailable}
+        error={existingRequirements.isError ? "Unable to load existing requirement lines. Retry before saving." : submitMutation.error?.response?.data?.message || submitMutation.error?.message || ""}
+        onCancel={onBack} onActiveChange={onRequirementWorkspaceChange}
+        onSubmit={selections => {
+          if (submitting.current || requirementsUnavailable) return;
+          handleApplyRequirements(selections);
+          setCreationDetailsOpen(true);
+        }} />
+      {existingRequirements.isError && <Button variant="outline" onClick={() => existingRequirements.refetch()}>Retry</Button>}
+      <Dialog open={creationDetailsOpen} onOpenChange={open => { if (!submitMutation.isPending) setCreationDetailsOpen(open); }}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader><DialogTitle>Allocation Details</DialogTitle><DialogDescription>Confirm the details for the selected items before saving this allocation.</DialogDescription></DialogHeader>
+          <form onSubmit={event => { event.preventDefault(); submitAllocation(); }} className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <label className="space-y-1 text-xs font-semibold">Allocation Owner<Input value={allocationOwner} readOnly className="h-9 text-xs" /></label>
+              <label className="space-y-1 text-xs font-semibold">Planned Issue Date<Input type="date" required value={plannedIssueDate} onChange={e => setPlannedIssueDate(e.target.value)} className="h-9 text-xs" /></label>
+            </div>
+            <AllocationPlanningFields value={planning} onChange={setPlanning} eventId={selectedEventId} disabled={submitMutation.isPending} />
+            <label className="block space-y-1 text-xs font-semibold">Allocation Note (Optional)<Textarea value={allocationNote} onChange={e => setAllocationNote(e.target.value)} maxLength={500} className="min-h-12 text-xs" /></label>
+            {submitMutation.isError && <p role="alert" className="text-sm text-destructive">{submitMutation.error?.response?.data?.message || submitMutation.error?.message}</p>}
+            <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={submitMutation.isPending} onClick={() => setCreationDetailsOpen(false)}>Back to Items</Button><Button type="submit" disabled={submitMutation.isPending || requirementsUnavailable}>{submitMutation.isPending ? "Saving…" : "Add Items"}</Button></div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>;
+  }
 
   if (isRequirementWorkspaceOpen) {
     return <RequirementWorkspace
@@ -1227,6 +1273,7 @@ CreateEventAllocationPage.propTypes = {
   onBack: PropTypes.func.isRequired,
   RequirementWorkspace: PropTypes.elementType.isRequired,
   onRequirementWorkspaceChange: PropTypes.func,
+  companyRequirementMode: PropTypes.bool,
   initialEvent: PropTypes.object,
   onCreated: PropTypes.func,
   hideCloseButton: PropTypes.bool,

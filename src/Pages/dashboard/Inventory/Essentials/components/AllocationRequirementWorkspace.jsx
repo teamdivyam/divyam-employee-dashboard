@@ -1,3 +1,5 @@
+import { loadSavedEventItemQuantities, visibleSavedEventQuantities } from "../savedEventItemQuantities.js";
+import { toast } from "sonner";
 import { linePlanningPayload } from "../allocationPlanning";
 import { AllocationPlanningFields, FulfilmentFields } from "./AllocationPlanning";
 
@@ -123,11 +125,22 @@ const renderImage = (image, name, preview = true) => (
 );
 
 export function AllocationRequirementWorkspace({
-  allocation, booking, onCancel, onSubmit, onActiveChange, onSourceAllocationChange,
-  initialSelections = [], persistedSelections = null, enableSourcePlanning = true, isPending = false, error = "", showLineNotes = true, defaultSourceLocation = "", highlightCategoryHeaders = false,
+  allocation, booking, onCancel, onSubmit, onActiveChange, onSourceAllocationChange, onPlanningChange,
+  initialSelections = [], persistedSelections = null, enableSourcePlanning = true, isPending = false, error = "", showLineNotes = true, defaultSourceLocation = "", highlightCategoryHeaders = false, compactHeader = false, submitDisabled = false,
 }) {
   const AdminV2Service = useEventInventoryService();
   const { eventId } = useParams();
+  const requirementFormId = React.useId();
+  const savedEventQuery = useQuery({
+    queryKey: ["inventoryv2-allocations", "saved-item-quantities", eventId],
+    queryFn: () => loadSavedEventItemQuantities(params => AdminV2Service.listInventoryV2Allocations(params), eventId),
+    enabled: Boolean(eventId), staleTime: 0, refetchOnMount: "always",
+    refetchOnWindowFocus: "always", refetchInterval: 15000, retry: 1,
+  });
+  const savedEventQuantities = visibleSavedEventQuantities(eventId, savedEventQuery);
+  useEffect(() => {
+    if (savedEventQuery.isError) toast.error("Saved event quantities could not be loaded. Reopen Add Items to retry.");
+  }, [savedEventQuery.isError, savedEventQuery.error]);
   const savedSelections = persistedSelections || (allocation?.items || []).filter(line => line.status !== "Cancelled").map(line => ({ item: allocationReferenceId(line.item), requiredQuantity: line.requiredQuantity, planning: line.planning, allocationPlanning: allocation?.planning, sourceLocation: line.sourceLocation }));
   const [localPlanning, setLocalPlanning] = useState(allocation?.planning || {});
   const effectivePlanning = onSourceAllocationChange ? allocation?.planning : localPlanning;
@@ -183,8 +196,49 @@ export function AllocationRequirementWorkspace({
   const updateSelectedRequirement = (itemId, change) => setSelectedRequirements(current => current.map(selection => selection.item === itemId ? { ...selection, ...change } : selection));
   const removeSelectedRequirement = (itemId) => setSelectedRequirements(current => current.filter(selection => selection.item !== itemId));
 
+  const submitButton = (<Button variant={compactHeader ? "custom" : "default"} form={requirementFormId} type="submit" disabled={isPending || submitDisabled || !selectedRequirements.some(selection => !selection.persisted) || selectedRequirements.some(selection => !selection.item || !selection.sourceLocation)} className="ml-auto h-9 w-full gap-1.5 text-xs sm:w-auto">{isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}{isPending ? "Saving…" : compactHeader ? "Add Items" : selectedRequirements.length ? `Add ${selectedRequirements.length} Selected ${selectedRequirements.length === 1 ? "Item" : "Items"}` : "Add Requirements"}</Button>);
+
   return (
     <section aria-label="Add Requirement" className="flex h-[calc(100dvh-7rem)] min-h-0 min-w-0 flex-col gap-3 text-foreground">
+      {compactHeader ? (<>
+      <Card aria-label="Add Requirement header" className="relative shrink-0 rounded-lg border-border bg-card shadow-sm">
+        <div className="absolute right-2 top-2">
+          <Button type="button" variant="ghost" size="icon" disabled={isPending} onClick={onCancel} aria-label="Back to Allocation" title="Back to Allocation" className="h-7 w-7 text-muted-foreground">
+            {compactHeader ? <ArrowLeft className="h-4 w-4" aria-hidden="true" /> : <X className="h-4 w-4" aria-hidden="true" />}
+          </Button>
+        </div>
+        <CardContent className="px-3 py-2 pr-10">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+
+                <div
+                  className={`flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-primary/20 bg-primary/5 text-primary ${
+                    eventImage ? "cursor-zoom-in" : ""
+                  }`}
+                >
+                  {eventImage ? <img key={eventImage} src={eventImage} alt={allocation?.eventName || "Event"} className="h-full w-full object-cover" onError={event => { event.target.style.display = "none"; event.target.nextElementSibling?.classList.remove("hidden"); }} /> : null}
+                  <Calendar className={`h-6 w-6 ${eventImage ? "hidden" : ""}`} aria-hidden="true" />
+                </div>
+
+              <div className="min-w-0 space-y-1">
+                <p className="break-words text-lg font-bold text-foreground sm:text-xl">{allocation?.eventName || "—"}</p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  {allocation?.eventDate && <span className="inline-flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{formatEventDate(allocation.eventDate)}</span>}
+                  {(allocation?.venue || allocation?.city) && <span className="inline-flex min-w-0 items-center gap-1.5"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="min-w-0 break-words">{[allocation.venue, allocation.city].filter(Boolean).join(" · ")}</span></span>}
+                  {allocation?.plannedIssueDate && <span className="inline-flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Planned Issue: {formatEventDate(allocation.plannedIssueDate)}</span>}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <span className="font-medium text-primary">{allocation?.allocationCode || "—"}</span>
+                  {allocation?.eventCode && <span>{allocation.eventCode}</span>}
+                  {booking?.customer?.name && <span className="inline-flex items-center gap-1.5"><User className="h-3.5 w-3.5 shrink-0" />{booking.customer.name}</span>}
+                </div>
+              </div>
+            </div>
+            <div className="flex min-w-0 justify-end xl:shrink-0">{submitButton}</div>
+          </div>
+        </CardContent>
+      </Card>
+      </>) : (<>
       <div className="flex items-center gap-3 shrink-0">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary"><Boxes className="h-6 w-6" /></div>
         <div className="min-w-0 flex-1">
@@ -218,16 +272,17 @@ export function AllocationRequirementWorkspace({
         </CardContent>
       </Card>
 
+      </>)}
       {enableSourcePlanning && !onSourceAllocationChange && <AllocationPlanningFields value={localPlanning} onChange={setLocalPlanning} allocationId={allocationReferenceId(allocation?._id)} eventId={allocationReferenceId(allocation?.event)} disabled={isPending} />}
 
-      <form onSubmit={event => {
+      <form id={requirementFormId} onSubmit={event => {
           event.preventDefault();
             if (enableSourcePlanning && event.currentTarget.querySelector('[data-planning-error="true"]')) {
               setValidationError("Check the source quantities and eligible Event planning capacity before adding requirements.");
               return;
             }
 
-          if (isPending || submittingRequirements.current) return;
+          if (isPending || submitDisabled || submittingRequirements.current) return;
           try {
             const additions = selectedRequirements.filter(selection => !selection.persisted);
             allocationSelectedRequirementsPayload([], additions);
@@ -239,6 +294,11 @@ export function AllocationRequirementWorkspace({
             setValidationError(failure.message);
           }
         }} className="flex min-h-0 flex-1 flex-col gap-3">
+        {enableSourcePlanning && onPlanningChange && <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Label htmlFor={`${requirementFormId}-required-from`} className="text-xs font-semibold">Required From</Label>
+          <Input id={`${requirementFormId}-required-from`} type="date" value={effectivePlanning?.requiredFrom || ""} onChange={event => onPlanningChange({ ...effectivePlanning, requiredFrom: event.target.value })} disabled={isPending} className="h-9 w-40 text-xs" aria-describedby={`${requirementFormId}-required-from-help`} />
+          <p id={`${requirementFormId}-required-from-help`} className="text-[11px] text-muted-foreground">Set this date to see eligible source events.</p>
+        </div>}
         <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)] gap-3 lg:grid-cols-3 lg:grid-rows-[auto_minmax(0,1fr)] 2xl:grid-cols-12 2xl:grid-rows-[minmax(0,1fr)]">
           <nav aria-label="Inventory categories" className="min-h-0 min-w-0 max-h-[35dvh] overflow-y-auto overscroll-contain lg:col-span-3 2xl:col-span-2 2xl:max-h-full col-start-1 row-start-1">
             <Card className="overflow-hidden border-border/80 bg-card shadow-none">
@@ -311,8 +371,7 @@ export function AllocationRequirementWorkspace({
                               {renderImage(item.image, item.name)}
                               <div className="min-w-0">
                                 <Label htmlFor={`requirement-item-${item._id}`} className="cursor-pointer break-words text-xs font-semibold">{item.name || "—"}</Label>
-                                <p className="mt-1 text-[11px] text-muted-foreground">{[item.itemId, item.unit].filter(Boolean).join(" · ") || "—"}</p>
-                                {checked && <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-primary"><CheckCircle2 className="h-3 w-3" />Selected</span>}
+                                {savedEventQuantities[item._id] > 0 && <p className="mt-1 text-[11px] text-muted-foreground"><span className="text-emerald-600 dark:text-emerald-400">Selected</span> · {savedEventQuantities[item._id]} qty</p>}
                               </div>
                             </div>
                             <div className="flex flex-col justify-center text-center"><p className="text-[10px] text-muted-foreground sm:sr-only">Available Qty</p><p className={`mt-1 text-sm font-semibold tabular-nums sm:mt-0 ${item.stockStatus === "In Stock" ? "text-emerald-600 dark:text-emerald-400" : item.stockStatus === "Low Stock" ? "text-amber-600 dark:text-amber-400" : item.stockStatus === "Out of Stock" ? "text-rose-600 dark:text-rose-400" : ""}`}>{item.currentQuantity ?? "—"}</p></div>
@@ -372,16 +431,19 @@ export function AllocationRequirementWorkspace({
         </div>
 
         {(error || validationError) && <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-xs text-destructive">{error || validationError}</p>}
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/80 bg-card p-4">
+        {!compactHeader && <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/80 bg-card p-4">
           <Button type="button" variant="outline" disabled={isPending} onClick={onCancel} className="h-9 text-xs">Cancel</Button>
-          <div className="flex items-center gap-3"><span className="hidden text-xs text-muted-foreground sm:inline">{selectedRequirements.length} {selectedRequirements.length === 1 ? "item" : "items"} selected</span><Button type="submit" disabled={isPending || !selectedRequirements.some(selection => !selection.persisted) || selectedRequirements.some(selection => !selection.item || !selection.sourceLocation)} className="h-9 gap-1.5 text-xs">{isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}{isPending ? "Saving…" : selectedRequirements.length ? `Add ${selectedRequirements.length} Selected ${selectedRequirements.length === 1 ? "Item" : "Items"}` : "Add Requirements"}</Button></div>
-        </div>
+          <div className="flex items-center gap-3"><span className="hidden text-xs text-muted-foreground sm:inline">{selectedRequirements.length} {selectedRequirements.length === 1 ? "item" : "items"} selected</span><Button type="submit" disabled={isPending || submitDisabled || !selectedRequirements.some(selection => !selection.persisted) || selectedRequirements.some(selection => !selection.item || !selection.sourceLocation)} className="h-9 gap-1.5 text-xs">{isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}{isPending ? "Saving…" : selectedRequirements.length ? `Add ${selectedRequirements.length} Selected ${selectedRequirements.length === 1 ? "Item" : "Items"}` : "Add Requirements"}</Button></div>
+        </div>}
       </form>
     </section>
   );
 
 }
 AllocationRequirementWorkspace.propTypes = {
+  submitDisabled: PropTypes.bool,
+  compactHeader: PropTypes.bool,
+  onPlanningChange: PropTypes.func,
   enableSourcePlanning: PropTypes.bool,
   onSourceAllocationChange: PropTypes.func,
   persistedSelections: PropTypes.array,
