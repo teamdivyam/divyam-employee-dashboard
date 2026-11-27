@@ -9,7 +9,7 @@ import { EMPTY_ANALYTICS } from "../expense.constants";
 import LinkedToDisplay from "../LinkedToDisplay";
 import {
   displayPerson, displayText, firstPresent, formatCurrency, formatDate,
-  getErrorMessage, numberOrZero,
+  getErrorMessage, numberOrZero, getLinkedToName,
 } from "../expense.utils";
 
 export default function OfficeAdvanceTab({ analytics, expenses, loading, error, monthPeriod, onRetry }) {
@@ -32,15 +32,15 @@ export default function OfficeAdvanceTab({ analytics, expenses, loading, error, 
     <div className="space-y-3 bg-muted/20 p-3">
       <div className="grid gap-3 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <Card className="overflow-hidden border-border shadow-sm">
-          <div className="flex min-h-11 items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2.5">
             <h2 className="text-sm font-semibold">Office Advance &amp; Balance</h2>
             <Select value={advance.id} onValueChange={setSelectedAdvanceId}>
-              <SelectTrigger className="h-8 w-[140px] text-[10px] font-medium" aria-label="Select office advance">
+              <SelectTrigger className="h-auto min-h-11 w-full min-w-0 text-[10px] font-medium sm:w-64 [&>span]:text-left" aria-label="Select office advance">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {advanceModels.map((item) => (
-                  <SelectItem key={item.id} value={item.id} className="text-xs">{item.id}</SelectItem>
+                  <SelectItem key={item.id} value={item.id} textValue={getLinkedToName(item.linkedTo)} className="text-xs"><LinkedToDisplay value={item.linkedTo} /></SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -209,6 +209,7 @@ function buildOfficeAdvanceModels(expenses = [], analytics = EMPTY_ANALYTICS) {
       : {};
     const id = String(firstPresent(
       record.advanceId,
+      record._id,
       record.advanceExpenseId,
       record.expenseId,
       typeof expense.advanceExpense === "string" ? expense.advanceExpense : undefined,
@@ -233,13 +234,13 @@ function buildOfficeAdvanceModels(expenses = [], analytics = EMPTY_ANALYTICS) {
       analytics.officeAdvanceReceived?.amount,
     ));
     const pendingExpenses = advanceExpenses.filter((expense) => isPendingAdvanceExpense(expense));
-    const adjustedExpenses = advanceExpenses.filter((expense) => !isPendingAdvanceExpense(expense));
+    const adjustedExpenses = advanceExpenses.filter((expense) => /approved|adjusted|paid/i.test(expense.status || ""));
     const pendingReview = pendingExpenses.reduce((total, expense) => total + numberOrZero(expense.expenseAmount), 0);
-    const approvedAdjusted = adjustedExpenses.reduce(
+    const approvedAdjusted = numberOrZero(firstPresent(record.approvedAdjusted, record.approvedAmount, adjustedExpenses.reduce(
       (total, expense) => total + numberOrZero(firstPresent(expense.amountCover || undefined, expense.expenseAmount)),
       0,
-    );
-    const returnedToOffice = numberOrZero(firstPresent(record.returnedToOffice, record.returnedAmount));
+    )));
+    const returnedToOffice = numberOrZero(firstPresent(record.returnAmount, record.returnedToOffice, record.returnedAmount));
     const calculatedBalance = Math.max(received - approvedAdjusted - returnedToOffice, 0);
     const ledgerBalance = numberOrZero(firstPresent(
       record.currentLedgerBalance,
@@ -310,6 +311,7 @@ function buildOfficeAdvanceModels(expenses = [], analytics = EMPTY_ANALYTICS) {
 
     return {
       id,
+      linkedTo: firstPresent(record.event, record.client, record.linkedTo, firstExpense.linkedTo, firstExpense.expenseFor),
       received,
       approvedAdjusted,
       pendingReview,
@@ -323,17 +325,17 @@ function buildOfficeAdvanceModels(expenses = [], analytics = EMPTY_ANALYTICS) {
       primaryDetails: [
         ["Advance For", firstPresent(record.advanceFor, record.title, record.purpose, firstExpense.expenseFor, "-")],
         ["Advance ID", id],
-        ["Linked To", <LinkedToDisplay key={`${id}-linked-to`} value={firstPresent(record.linkedTo, firstExpense.linkedTo)} />],
+        
         ["Received On", formatDate(receivedOn)],
         ["Issued By", displayPerson(firstPresent(record.issuedBy, record.createdBy, "Finance Team"))],
       ],
       balanceDetails: [
-        ["Advance Received", formatCurrency(received)],
-        ["Approved & Adjusted", formatCurrency(approvedAdjusted)],
+        ["Received Amount", formatCurrency(received)],
+        ["Approved Amount", formatCurrency(approvedAdjusted)],
         ["Pending Review", formatCurrency(pendingReview)],
-        ["Returned to Office", formatCurrency(returnedToOffice)],
-        ["Current Ledger Balance", formatCurrency(ledgerBalance)],
-        ["Estimated Available", formatCurrency(estimatedAvailable)],
+        ["Return Amount", formatCurrency(returnedToOffice)],
+        
+        ["Balance Amount", formatCurrency(estimatedAvailable)],
         ["Status", <OfficeAdvanceBadge key={`${id}-status`} value={status} />],
       ],
     };
