@@ -286,6 +286,7 @@ export function AttendanceTable({
   loadAttendanceDetail,
 }) {
   const safeRows = rows?.length ? rows : [];
+
   const [selectedAttendance, setSelectedAttendance] = React.useState(null);
   return (
     <Panel>

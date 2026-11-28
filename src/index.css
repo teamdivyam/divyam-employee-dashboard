@@ -2404,3 +2404,70 @@ input[type="number"]::-webkit-outer-spin-button {
     .event-client-payments-toolbar > .relative { flex-basis: 0; }
   }
 }
+
+/* Office advance overview and read-only record dialog. */
+.office-advance-tab, .office-advance-dialog { font-size: 12px; font-weight: 400; }
+.office-advance-table th { height: 44px; background: hsl(var(--muted) / .65); color: hsl(var(--foreground)); font-size: 11px; font-weight: 500; white-space: nowrap; padding: 10px 12px; }
+.office-advance-table td { padding: 16px 12px; font-size: 12px; font-weight: 400; }
+.office-advance-dialog button, .office-advance-view { height: 32px; font-size: 11px; font-weight: 500; }
+.office-advance-view { color: hsl(var(--primary)); border: 1px solid hsl(var(--primary) / .25); background: hsl(var(--primary) / .03); }
+.office-advance-dialog { width: calc(100vw - 24px); max-width: 780px; max-height: 94dvh; padding: 0; gap: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: hsl(var(--card)); }
+.office-advance-dialog-header { display: flex; align-items: center; gap: 9px; padding: 12px 38px 12px 16px; background: hsl(var(--chart-4) / .07); border-bottom: 1px solid hsl(var(--chart-4) / .16); }
+.office-advance-dialog-header h2 { font-size: 14px; font-weight: 500; }
+.office-advance-title-icon { width: 36px; height: 36px; padding: 8px; border-radius: 12px; background: hsl(var(--chart-4) / .12); color: hsl(var(--primary)); }
+.office-advance-dialog-body { padding: 12px; overflow-y: auto; display: grid; gap: 10px; }
+.office-advance-identity { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 12px; border: 1px solid hsl(var(--border)); border-radius: 8px; }
+.office-advance-identity > div { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.office-advance-identity > div + div { border-left: 1px solid hsl(var(--border)); padding-left: 12px; }
+.office-advance-identity svg { color: hsl(var(--primary)); width: 32px; height: 32px; padding: 6px; background: hsl(var(--primary) / .1); border-radius: 50%; flex-shrink: 0; }
+.office-advance-dialog small { display: block; color: hsl(var(--muted-foreground)); font-size: 11px; font-weight: 500; margin-bottom: 7px; }
+.office-advance-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.office-advance-dialog .tone-blue { --advance-tone: var(--primary); }
+.office-advance-dialog .tone-green { --advance-tone: var(--chart-2); }
+.office-advance-dialog .tone-orange { --advance-tone: var(--chart-3); }
+.office-advance-dialog .tone-purple { --advance-tone: var(--chart-4); }
+.office-advance-metric { display: flex; align-items: center; gap: 10px; min-height: 78px; padding: 12px; border-radius: 8px; border: 1px solid hsl(var(--advance-tone) / .3); background: hsl(var(--advance-tone) / .06); color: hsl(var(--advance-tone)); }
+.office-advance-metric svg { width: 20px; flex-shrink: 0; }
+.office-advance-metric strong { font-size: 14px; font-weight: 500; }
+.office-advance-section { border: 1px solid hsl(var(--advance-tone) / .3); border-radius: 12px; overflow: hidden; }
+.office-advance-section h3 { display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-height: 40px; background: hsl(var(--advance-tone) / .06); border-bottom: 1px solid hsl(var(--advance-tone) / .2); color: hsl(var(--advance-tone)); font-size: 12px; font-weight: 500; }
+.office-advance-section h3 > span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: hsl(var(--advance-tone)); color: hsl(var(--primary-foreground)); }
+.office-advance-section h3 strong { font-weight: 500; }
+.office-advance-section-body { padding: 12px; }
+.office-advance-section-body p { margin-top: 8px; color: hsl(var(--muted-foreground)); font-size: 11px; }
+.office-advance-bar { height: 8px; border-radius: 8px; overflow: hidden; background: hsl(var(--muted)); }
+.office-advance-bar > div { height: 100%; background: hsl(var(--primary)); border-radius: inherit; }
+.office-advance-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 12px; gap: 12px; }
+.office-advance-detail-grid > div + div { border-left: 1px solid hsl(var(--border)); padding-left: 12px; }
+.office-advance-badge { display: inline-flex; padding: 3px 8px; border-radius: 5px; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); font-size: 10px; font-weight: 500; border: 1px solid hsl(var(--border)); }
+.office-advance-badge.is-positive { color: hsl(var(--chart-2)); background: hsl(var(--chart-2) / .08); border-color: hsl(var(--chart-2) / .25); }
+.office-advance-dialog-footer { padding: 10px 12px; border-top: 1px solid hsl(var(--border)); background: hsl(var(--muted) / .25); }
+.office-advance-dialog-footer button { min-width: 96px; }
+@media (max-width: 600px) {
+  .office-advance-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .office-advance-identity, .office-advance-detail-grid { grid-template-columns: 1fr; gap: 12px; }
+  .office-advance-identity > div + div, .office-advance-detail-grid > div + div { border-left: 0; padding-left: 0; }
+}
+
+/* My Expenses KPI cards share the global light/dark palette. */
+.expense-kpi-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.expense-kpi-card { --kpi-tone: var(--chart-1); --kpi-icon-tone: var(--kpi-tone); display: flex; align-items: center; gap: 12px; min-height: 87px; padding: 12px; border-radius: 8px; border: 1px solid hsl(var(--kpi-tone) / .25); background: hsl(var(--kpi-tone) / .06); box-shadow: 0 1px 2px hsl(var(--foreground) / .03); }
+.expense-kpi-draftExpense, .expense-kpi-pendingReview { --kpi-tone: var(--chart-3); }
+.expense-kpi-approvedAmount, .expense-kpi-officeAdvanceBalanced { --kpi-tone: var(--chart-2); }
+.expense-kpi-officeAdvanceReceived { --kpi-tone: var(--chart-4); }
+.expense-kpi-officeAdvanceBalanced { --kpi-icon-tone: var(--chart-5); }
+.expense-kpi-icon { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; color: hsl(var(--kpi-icon-tone)); background: hsl(var(--kpi-icon-tone) / .13); }
+.expense-kpi-symbol { width: 20px; height: 20px; }
+.expense-kpi-label, .expense-kpi-caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: hsl(var(--muted-foreground)); font-size: 10px; line-height: 15px; }
+.expense-kpi-label { font-weight: 500; }
+.expense-kpi-amount { margin-top: 5px; color: hsl(var(--foreground)); font-size: 14px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.expense-kpi-caption { margin-top: 4px; font-weight: 400; }
+.expense-kpi-loading { width: 64px; height: 20px; margin-top: 5px; border-radius: 4px; background: hsl(var(--kpi-tone) / .12); }
+.dark .expense-kpi-card { background: hsl(var(--kpi-tone) / .09); border-color: hsl(var(--kpi-tone) / .3); }
+@media (min-width: 640px) { .expense-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .expense-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .expense-kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+/* Align the heading with View, reserving the menu button and its gap. */
+.expense-action-heading { display: flex; justify-content: flex-end; padding-right: 28px; }
+.expense-action-heading > span, .expense-action-view { width: 44px; text-align: center; }

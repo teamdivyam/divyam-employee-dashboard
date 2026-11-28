@@ -44,6 +44,8 @@ employeeV2Request.interceptors.response.use(
 );
 
 const EmployeeV2Service = {
+    getEmployeeOfficeAdvances: ({ employeeId, signal } = {}) =>
+        employeeV2Request.get(`/expense/advance-expense/${encodeURIComponent(employeeId)}`, { signal }),
     /** ---------------------------- INVENTORY Routes ---------------------------- */
     getInventoryV2Items: (params = {}) =>
         employeeV2Request.get("/inventoryv2/items", { params }),

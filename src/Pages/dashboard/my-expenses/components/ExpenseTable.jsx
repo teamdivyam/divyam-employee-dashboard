@@ -11,7 +11,7 @@ import LinkedToDisplay from "./LinkedToDisplay";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@components/components/ui/table";
 import {
   displayText, firstPresent, formatCurrency, formatDate, formatOptionalCurrency, formatTime,
-  getActionLabel, getAdvanceId, getErrorMessage,
+  getAdvanceId, getErrorMessage,
   getRecommendedAmount, hasApprovedAmount,
 } from "./expense.utils";
 
@@ -39,7 +39,7 @@ export default function ExpenseTable({ activeTab, expenses, loading, error, onRe
           {!isDraftTab ? (
             <TableHead className="min-w-[130px] px-3 text-[11px]">Status</TableHead>
           ) : null}
-          <TableHead className="min-w-[115px] px-3 text-right text-[11px]">Action</TableHead>
+          <TableHead className="min-w-[115px] px-3 text-[11px]"><div className="expense-action-heading"><span>Action</span></div></TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -84,11 +84,12 @@ export default function ExpenseTable({ activeTab, expenses, loading, error, onRe
 }
 
 function ExpenseRow({ activeTab, expense, onView, onEdit, onDelete }) {
-  const actionLabel = getActionLabel(expense.status);
   const isDraftTab = activeTab === "drafts";
   const isPendingReviewTab = activeTab === "pending-review";
   const isPendingReviewStatus = String(expense?.status || "").trim().toLowerCase() === "pending finance review";
-  const showDropdownMenu = (activeTab === "all-expenses" || activeTab === "pending-review") && isPendingReviewStatus;
+  const status = String(expense?.status || "").trim().toLowerCase();
+  const canEdit = Boolean(onEdit) && (status.includes("draft") || status.includes("correction required") || isPendingReviewStatus);
+  const canDelete = Boolean(onDelete) && isPendingReviewStatus;
 
   return (
     <TableRow className="text-xs">
@@ -128,13 +129,12 @@ function ExpenseRow({ activeTab, expense, onView, onEdit, onDelete }) {
             type="button"
             variant="outline"
             size="sm"
-            className="h-6 whitespace-nowrap px-2 text-[10px] text-primary"
-            onClick={() => (actionLabel === "Edit" || actionLabel === "Edit & Resubmit") ? onEdit(expense) : onView(expense)}
+            className="expense-action-view h-6 whitespace-nowrap px-2 text-[10px] text-primary"
+            onClick={() => onView(expense)}
           >
-            {actionLabel}
+            View
           </Button>
 
-          {showDropdownMenu && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -142,7 +142,7 @@ function ExpenseRow({ activeTab, expense, onView, onEdit, onDelete }) {
                   variant="ghost"
                   size="icon"
                   className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
-                  aria-label="Expense options"
+                  aria-label={`Options for ${expense.expenseId || expense.expenseName || "expense"}`}
                 >
                   <MoreVertical className="h-3.5 w-3.5" />
                 </Button>
@@ -150,21 +150,22 @@ function ExpenseRow({ activeTab, expense, onView, onEdit, onDelete }) {
               <DropdownMenuContent align="end" className="w-28 py-1 text-xs">
                 <DropdownMenuItem
                   className="cursor-pointer gap-2 text-[11px]"
-                  onSelect={() => onEdit(expense)}
+                  disabled={!canEdit}
+                  onSelect={() => { if (canEdit) onEdit(expense); }}
                 >
                   <Pencil className="h-3 w-3 text-muted-foreground" />
                   Edit
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className="cursor-pointer gap-2 text-[11px] text-destructive focus:text-destructive"
-                  onSelect={() => onDelete?.(expense)}
+                  disabled={!canDelete}
+                  onSelect={() => { if (canDelete) onDelete(expense); }}
                 >
                   <Trash2 className="h-3 w-3 text-destructive" />
                   Delete
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          )}
         </div>
       </TableCell>
     </TableRow>

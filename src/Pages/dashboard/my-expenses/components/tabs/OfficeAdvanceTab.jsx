@@ -1,19 +1,25 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useState } from "react";
+import { TablePagination } from "@components/components/DataPagination";
 import { CalendarDays, Download, FileText, Info, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@components/components/ui/button";
+import OfficeAdvanceDialog, { AdvanceEmployee } from "../OfficeAdvanceDialog";
 import { Card } from "@components/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@components/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@components/components/ui/table";
-import { EMPTY_ANALYTICS } from "../expense.constants";
+import { normalizeOfficeAdvance } from "../office-advance.utils";
 import LinkedToDisplay from "../LinkedToDisplay";
 import {
-  displayPerson, displayText, firstPresent, formatCurrency, formatDate,
-  getErrorMessage, numberOrZero, getLinkedToName,
+  displayPerson, displayText, formatCurrency, formatDate,
+  getErrorMessage, getLinkedToName,
 } from "../expense.utils";
 
-export default function OfficeAdvanceTab({ analytics, expenses, loading, error, monthPeriod, onRetry }) {
-  const advanceModels = buildOfficeAdvanceModels(expenses, analytics);
+export default function OfficeAdvanceTab({ advances = [], loading, error, onRetry, employee }) {
+  const advanceModels = buildOfficeAdvanceModels(advances, employee);
+  const [viewedAdvance, setViewedAdvance] = useState(null);
+  const [page, setPage] = useState(1);
+  const rows = advanceModels.filter(item => item.hasData);
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(rows.length / 10)));
   const [selectedAdvanceId, setSelectedAdvanceId] = useState(advanceModels[0].id);
   const availableIds = advanceModels.map((advance) => advance.id);
 
@@ -29,12 +35,12 @@ export default function OfficeAdvanceTab({ analytics, expenses, loading, error, 
   );
 
   return (
-    <div className="space-y-3 bg-muted/20 p-3">
+    <div className="office-advance-tab space-y-3 bg-muted/20 p-3">
       <div className="grid gap-3 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <Card className="overflow-hidden border-border shadow-sm">
           <div className="flex min-h-11 flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2.5">
             <h2 className="text-sm font-semibold">Office Advance &amp; Balance</h2>
-            <Select value={advance.id} onValueChange={setSelectedAdvanceId}>
+            <Select disabled={!rows.length} value={advance.id} onValueChange={setSelectedAdvanceId}>
               <SelectTrigger className="h-auto min-h-11 w-full min-w-0 text-[10px] font-medium sm:w-64 [&>span]:text-left" aria-label="Select office advance">
                 <SelectValue />
               </SelectTrigger>
@@ -60,15 +66,15 @@ export default function OfficeAdvanceTab({ analytics, expenses, loading, error, 
                 </div>
               ))}
             </div>
-            <div className="mt-4 flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50/70 px-3 py-2 text-[10px] text-blue-700 dark:border-blue-400/25 dark:bg-blue-400/10 dark:text-blue-300">
+            {(loading || error) && <div className="mt-4 flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50/70 px-3 py-2 text-[10px] text-blue-700 dark:border-blue-400/25 dark:bg-blue-400/10 dark:text-blue-300">
               {loading ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" /> : <Info className="h-3.5 w-3.5 shrink-0" />}
               {error ? (
                 <span className="flex flex-wrap items-center gap-2">
                   {getErrorMessage(error, "Unable to load office advance details")}
                   <button type="button" className="font-semibold underline" onClick={onRetry}>Try again</button>
                 </span>
-              ) : "Office advance balance and utilization details update as expense records are reviewed."}
-            </div>
+              ) : "Office advance balance and utilization details are loading."}
+            </div>}
           </div>
         </Card>
 
@@ -97,7 +103,7 @@ export default function OfficeAdvanceTab({ analytics, expenses, loading, error, 
                   <AdvanceLegend colorClass="bg-muted-foreground/25" label="Estimated Available" value={advance.estimatedAvailable} />
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <AdvanceFact icon={Info} label="Claims Adjusted" value={`${advance.adjustedCount} ${advance.adjustedCount === 1 ? "Claim" : "Claims"}`} />
+                  <AdvanceFact icon={Info} label="Claims Adjusted" value={advance.adjustedCount == null ? "?" : `${advance.adjustedCount} ${advance.adjustedCount === 1 ? "Claim" : "Claims"}`} />
                   <AdvanceFact icon={CalendarDays} label="Last Adjustment" value={formatDate(advance.lastAdjustment)} />
                 </div>
               </div>
@@ -125,42 +131,24 @@ export default function OfficeAdvanceTab({ analytics, expenses, loading, error, 
             type="button"
             variant="outline"
             className="h-8 gap-1.5 px-3 text-[10px]"
-            disabled={!advance.statement.length}
-            onClick={() => downloadOfficeAdvanceCsv(advance, monthPeriod)}
+            disabled={!rows.length}
+            onClick={() => downloadOfficeAdvanceCsv(rows)}
           >
             <Download className="h-3.5 w-3.5" />
             Download Office Advance Statement
           </Button>
         </div>
-        <div className="overflow-x-auto">
-          <Table className="min-w-[860px]">
-            <TableHeader>
-              <TableRow className="bg-muted/45 hover:bg-muted/45">
-                {["Date", "Particulars", "Credit (₹)", "Debit (₹)", "Balance (₹)", "Type / Status"].map((heading) => (
-                  <TableHead key={heading} className="h-8 whitespace-nowrap px-4 text-[9px]">{heading}</TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading && !advance.statement.length ? (
-                <TableRow><TableCell colSpan={6} className="h-24 text-center text-xs text-muted-foreground"><Loader2 className="mr-2 inline h-4 w-4 animate-spin" />Loading statement...</TableCell></TableRow>
-              ) : advance.statement.length ? advance.statement.map((entry) => (
-                <TableRow key={entry.key} className="hover:bg-muted/25">
-                  <TableCell className="whitespace-nowrap px-4 py-2 text-[10px] font-medium">{formatDate(entry.date)}</TableCell>
-                  <TableCell className="px-4 py-2 text-[10px] font-medium">{entry.particulars}</TableCell>
-                  <TableCell className="whitespace-nowrap px-4 py-2 text-[10px] font-semibold">{entry.credit ? formatCurrency(entry.credit) : "-"}</TableCell>
-                  <TableCell className="whitespace-nowrap px-4 py-2 text-[10px] font-semibold">{entry.debit ? formatCurrency(entry.debit) : "-"}</TableCell>
-                  <TableCell className="whitespace-nowrap px-4 py-2 text-[10px] font-semibold">{formatCurrency(entry.balance)}</TableCell>
-                  <TableCell className="whitespace-nowrap px-4 py-2 text-[10px]"><OfficeAdvanceBadge value={entry.status} /></TableCell>
-                </TableRow>
-              )) : (
-                <TableRow><TableCell colSpan={6} className="h-24 text-center text-xs text-muted-foreground">No office advance activity found for this month.</TableCell></TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+        <Table className="office-advance-table min-w-[1050px]">
+          <TableHeader><TableRow>{["Employee", "Linked To", "Payment Mode", "Received Amount", "Return Amount", "Cover Amount", "Approved Amount", "Balance Amount", "Action"].map(label => <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+          <TableBody>{rows.slice((currentPage - 1) * 10, currentPage * 10).map(item => <TableRow key={item.id}>
+            <TableCell><AdvanceEmployee advance={item} /></TableCell><TableCell><LinkedToDisplay value={item.linkedTo} /></TableCell><TableCell>{item.paymentMode}</TableCell>
+            {[item.received, item.returnedToOffice, item.coverAmount, item.approvedAdjusted, item.ledgerBalance].map((amount, index) => <TableCell key={index} className="text-right tabular-nums">{formatCurrency(amount)}</TableCell>)}
+            <TableCell><Button variant="outline" className="office-advance-view" onClick={() => setViewedAdvance(item)}>View</Button></TableCell>
+          </TableRow>)}{!rows.length && <TableRow><TableCell colSpan={9} className="h-24 text-center text-muted-foreground">{loading ? "Loading office advances..." : error ? "Unable to load office advances." : "No office advances found."}</TableCell></TableRow>}</TableBody>
+        </Table><TablePagination pagination={{ page: currentPage, total: rows.length, limit: 10 }} onPageChange={setPage} itemLabel="advances" disabled={loading} />
       </Card>
 
+      <OfficeAdvanceDialog advance={viewedAdvance} onClose={() => setViewedAdvance(null)} onDownload={item => downloadOfficeAdvanceCsv(item)} />
       <p className="flex items-center justify-center gap-2 text-[9px] text-muted-foreground">
         <ShieldCheck className="h-3 w-3" />
         All expense and advance data is confidential and visible only to you.
@@ -173,7 +161,7 @@ function AdvanceLegend({ colorClass, label, value }) {
   return (
     <>
       <span className="flex items-center gap-2 font-medium text-muted-foreground"><i className={`h-2 w-2 rounded-full ${colorClass}`} />{label}</span>
-      <strong className="text-foreground">{formatCurrency(value)}</strong>
+      <strong className="text-foreground">{value == null ? "?" : formatCurrency(value)}</strong>
     </>
   );
 }
@@ -189,7 +177,7 @@ function AdvanceFact({ icon: Icon, label, value }) {
 
 function OfficeAdvanceBadge({ value }) {
   const normalized = String(value || "").toLowerCase();
-  const className = normalized.includes("adjust")
+  const className = /adjust|active|credit/.test(normalized)
     ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
     : normalized.includes("pending")
       ? "bg-orange-500/10 text-orange-600 dark:text-orange-400"
@@ -200,160 +188,34 @@ function OfficeAdvanceBadge({ value }) {
 }
 
 
-function buildOfficeAdvanceModels(expenses = [], analytics = EMPTY_ANALYTICS) {
-  const groupedExpenses = new Map();
-
-  expenses.forEach((expense) => {
-    const record = expense.advanceExpense && typeof expense.advanceExpense === "object"
-      ? expense.advanceExpense
-      : {};
-    const id = String(firstPresent(
-      record.advanceId,
-      record._id,
-      record.advanceExpenseId,
-      record.expenseId,
-      typeof expense.advanceExpense === "string" ? expense.advanceExpense : undefined,
-      "Current Advance",
-    ));
-    const group = groupedExpenses.get(id) || { record, expenses: [] };
-    if (Object.keys(record).length) group.record = record;
-    group.expenses.push(expense);
-    groupedExpenses.set(id, group);
-  });
-
-  if (!groupedExpenses.size) groupedExpenses.set("Current Advance", { record: {}, expenses: [] });
-
-  return Array.from(groupedExpenses, ([id, group]) => {
-    const record = group.record;
-    const advanceExpenses = group.expenses;
-    const received = numberOrZero(firstPresent(
-      record.advanceReceived,
-      record.receivedAmount,
-      record.advanceAmount,
-      record.amount,
-      analytics.officeAdvanceReceived?.amount,
-    ));
-    const pendingExpenses = advanceExpenses.filter((expense) => isPendingAdvanceExpense(expense));
-    const adjustedExpenses = advanceExpenses.filter((expense) => /approved|adjusted|paid/i.test(expense.status || ""));
-    const pendingReview = pendingExpenses.reduce((total, expense) => total + numberOrZero(expense.expenseAmount), 0);
-    const approvedAdjusted = numberOrZero(firstPresent(record.approvedAdjusted, record.approvedAmount, adjustedExpenses.reduce(
-      (total, expense) => total + numberOrZero(firstPresent(expense.amountCover || undefined, expense.expenseAmount)),
-      0,
-    )));
-    const returnedToOffice = numberOrZero(firstPresent(record.returnAmount, record.returnedToOffice, record.returnedAmount));
-    const calculatedBalance = Math.max(received - approvedAdjusted - returnedToOffice, 0);
-    const ledgerBalance = numberOrZero(firstPresent(
-      record.currentLedgerBalance,
-      record.balanceAmount,
-      analytics.officeAdvanceBalanced?.amount,
-      calculatedBalance,
-    ));
-    const estimatedAvailable = Math.max(ledgerBalance - pendingReview, 0);
-    const adjustedPercentage = received
-      ? Math.min(Math.max((approvedAdjusted / received) * 100, 0), 100)
-      : 0;
-    const lastAdjustment = adjustedExpenses
-      .map((expense) => expense.reviewedAt || expense.updatedAt || expense.expenseDate)
-      .filter(Boolean)
-      .sort((left, right) => new Date(right) - new Date(left))[0];
-    const receivedOn = firstPresent(record.receivedOn, record.receivedAt, record.createdAt);
-    const returnedOn = firstPresent(record.returnedOn, record.returnedAt, record.updatedAt);
-    const statementEvents = [];
-
-    if (received) {
-      statementEvents.push({
-        key: `${id}-received`,
-        date: receivedOn,
-        particulars: `Office Advance Received - ${id}`,
-        credit: received,
-        debit: 0,
-        delta: received,
-        status: "Advance Received",
-      });
-    }
-    advanceExpenses.forEach((expense, index) => {
-      const pending = isPendingAdvanceExpense(expense);
-      const amount = numberOrZero(firstPresent(expense.amountCover || undefined, expense.expenseAmount));
-      statementEvents.push({
-        key: expense._id || expense.expenseId || `${id}-expense-${index}`,
-        date: expense.expenseDate || expense.createdAt,
-        particulars: `${displayText(expense.expenseName)} - ${displayText(expense.expenseId)}`,
-        credit: 0,
-        debit: pending ? 0 : amount,
-        delta: pending ? 0 : -amount,
-        status: pending ? "Pending Review" : "Adjusted",
-      });
-    });
-    if (returnedToOffice) {
-      statementEvents.push({
-        key: `${id}-returned`,
-        date: returnedOn,
-        particulars: "Amount Returned to Office",
-        credit: returnedToOffice,
-        debit: 0,
-        delta: -returnedToOffice,
-        status: "Returned",
-      });
-    }
-
-    statementEvents.sort((left, right) => {
-      if (!left.date) return -1;
-      if (!right.date) return 1;
-      return new Date(left.date) - new Date(right.date);
-    });
-    let runningBalance = 0;
-    const statement = statementEvents.map((entry) => {
-      runningBalance = Math.max(runningBalance + entry.delta, 0);
-      return { ...entry, balance: runningBalance };
-    });
-    const firstExpense = advanceExpenses[0] || {};
-    const status = firstPresent(record.status, ledgerBalance > 0 ? "Open" : "Closed");
-
+function buildOfficeAdvanceModels(advances, employee) {
+  // An empty model keeps the summary layout stable without inventing a table row.
+  return (advances.length ? advances : [null]).map(record => {
+    const model = normalizeOfficeAdvance(record, employee);
     return {
-      id,
-      linkedTo: firstPresent(record.event, record.client, record.linkedTo, firstExpense.linkedTo, firstExpense.expenseFor),
-      received,
-      approvedAdjusted,
-      pendingReview,
-      returnedToOffice,
-      ledgerBalance,
-      estimatedAvailable,
-      adjustedPercentage,
-      adjustedCount: adjustedExpenses.length,
-      lastAdjustment,
-      statement,
+      ...model,
       primaryDetails: [
-        ["Advance For", firstPresent(record.advanceFor, record.title, record.purpose, firstExpense.expenseFor, "-")],
-        ["Advance ID", id],
-        
-        ["Received On", formatDate(receivedOn)],
-        ["Issued By", displayPerson(firstPresent(record.issuedBy, record.createdBy, "Finance Team"))],
+        ["Advance For", displayText(record?.advanceFor)],
+        ["Advance ID", model.hasData ? model.id : "?"],
+        ["Received On", formatDate(model.receivedOn)],
+        ["Issued By", displayPerson(record?.issuedBy)],
+        ["Status", <OfficeAdvanceBadge key={model.id} value={model.status} />],
       ],
       balanceDetails: [
-        ["Received Amount", formatCurrency(received)],
-        ["Approved Amount", formatCurrency(approvedAdjusted)],
-        ["Pending Review", formatCurrency(pendingReview)],
-        ["Return Amount", formatCurrency(returnedToOffice)],
-        
-        ["Balance Amount", formatCurrency(estimatedAvailable)],
-        ["Status", <OfficeAdvanceBadge key={`${id}-status`} value={status} />],
+        ["Received Amount", formatCurrency(model.received)],
+        ["Approved Amount", formatCurrency(model.approvedAdjusted)],
+        ["Pending Review", model.pendingReview == null ? "?" : formatCurrency(model.pendingReview)],
+        ["Return Amount", formatCurrency(model.returnedToOffice)],
+        ["Balance Amount", formatCurrency(model.ledgerBalance)],
       ],
     };
   });
 }
 
-function isPendingAdvanceExpense(expense) {
-  const status = String(expense.status || "").toLowerCase();
-  return status.includes("pending")
-    || status.includes("review")
-    || status.includes("submitted")
-    || status.includes("draft");
-}
-
-
-function downloadOfficeAdvanceCsv(advance, monthPeriod) {
-  const headers = ["Date", "Particulars", "Credit (INR)", "Debit (INR)", "Balance (INR)", "Type / Status"];
-  const rows = advance.statement.map((entry) => [
+function downloadOfficeAdvanceCsv(advance) {
+  const summary = Array.isArray(advance);
+  const headers = summary ? ["Employee", "Linked To", "Payment Mode", "Received Amount", "Return Amount", "Cover Amount", "Approved Amount", "Balance Amount"] : ["Date", "Particulars", "Credit (INR)", "Debit (INR)", "Balance (INR)", "Type / Status"];
+  const rows = summary ? advance.map(item => [item.employeeName, getLinkedToName(item.linkedTo), item.paymentMode, item.received, item.returnedToOffice, item.coverAmount, item.approvedAdjusted, item.ledgerBalance]) : advance.statement.map((entry) => [
     formatDate(entry.date),
     entry.particulars,
     entry.credit || "",
@@ -367,7 +229,7 @@ function downloadOfficeAdvanceCsv(advance, monthPeriod) {
   const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `office-advance-statement-${advance.id}-${monthPeriod}.csv`;
+  link.download = `office-advance-statement-${summary ? "all" : advance.id}.csv`;
   document.body.appendChild(link);
   link.click();
   link.remove();

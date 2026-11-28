@@ -21,6 +21,7 @@ import {
   summaryIcons,
 } from "./components/AttendanceLeaveComponents";
 import EmployeeV2Service from "@/services/employee-v2.service";
+import { TablePagination } from "@components/components/DataPagination";
 import TabComp from "@components/components/tab-comp";
 import MonthFilterControl from "@components/components/MonthFilterControl";
 import {
@@ -40,8 +41,6 @@ import {
   CalendarClock,
   CalendarDays,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Clock3,
   Copy,
   CreditCard,
@@ -426,7 +425,7 @@ export default function AttendenceLeavePage() {
   const historyFilters = useMemo(
     () => ({
       page: 1,
-      // limit: 25,
+      limit: 31,
       fromDate: toDateInputValue(new Date(filters.year, filters.month - 1, 1)),
       toDate: toDateInputValue(new Date(filters.year, filters.month, 0)),
       sortOrder: "desc",
@@ -2141,12 +2140,6 @@ function RecentCorrectionsList({
   isCancelling,
   isLoadingDetail,
 }) {
-  const currentPage = Number(pagination?.page) || 1;
-  const pageLimit = Number(pagination?.limit) || 31;
-  const total = Number(pagination?.total) || 0;
-  const totalPages = Number(pagination?.totalPages) || 0;
-  const firstRecord = total ? (currentPage - 1) * pageLimit + 1 : 0;
-  const lastRecord = total ? Math.min(currentPage * pageLimit, total) : 0;
 
   return (
     <Panel className="min-w-0 overflow-hidden">
@@ -2274,32 +2267,7 @@ function RecentCorrectionsList({
           </tbody>
         </table>
       </div>
-      <div className="flex flex-col gap-3 border-t border-border px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-        <span>Showing {firstRecord}-{lastRecord} of {total}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isLoading || currentPage <= 1}
-            onClick={() => onPageChange(currentPage - 1)}
-            className="h-8 gap-1 text-xs"
-          >
-            <ChevronLeft className="h-3.5 w-3.5" /> Previous
-          </Button>
-          <span>Page {currentPage} of {Math.max(totalPages, 1)}</span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isLoading || totalPages === 0 || currentPage >= totalPages}
-            onClick={() => onPageChange(currentPage + 1)}
-            className="h-8 gap-1 text-xs"
-          >
-            Next <ChevronRight className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      </div>
+      <TablePagination pagination={pagination} onPageChange={onPageChange} disabled={isLoading} rowCount={rows.length} itemLabel="correction requests" />
     </Panel>
   );
 }
@@ -2708,12 +2676,6 @@ function LeaveRequestsList({
   onAddCorrection,
 }) {
   const [selectedLeaveId, setSelectedLeaveId] = useState("");
-  const currentPage = Number(pagination?.page) || 1;
-  const pageSize = Number(pagination?.limit) || 31;
-  const totalRecords = Number(pagination?.total) || 0;
-  const totalPages = Number(pagination?.totalPages) || 0;
-  const rangeStart = totalRecords ? (currentPage - 1) * pageSize + 1 : 0;
-  const rangeEnd = totalRecords ? Math.min(currentPage * pageSize, totalRecords) : 0;
 
   return (
     <Panel className="min-w-0 overflow-hidden">
@@ -2810,32 +2772,7 @@ function LeaveRequestsList({
           </tbody>
         </table>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-xs text-muted-foreground">
-        <span>{totalRecords ? `Showing ${rangeStart}-${rangeEnd} of ${totalRecords}` : "No leave requests"}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isLoading || currentPage <= 1}
-            onClick={() => onPageChange(currentPage - 1)}
-            className="text-xs"
-          >
-            <ChevronLeft className="h-3.5 w-3.5" /> Previous
-          </Button>
-          <span>Page {currentPage} of {Math.max(totalPages, 1)}</span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isLoading || totalPages === 0 || currentPage >= totalPages}
-            onClick={() => onPageChange(currentPage + 1)}
-            className="text-xs"
-          >
-            Next <ChevronRight className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      </div>
+      <TablePagination pagination={pagination} onPageChange={onPageChange} disabled={isLoading} rowCount={rows.length} itemLabel="leave requests" />
       <LeaveRequestDetailDialog
         requestId={selectedLeaveId}
         onOpenChange={(open) => !open && setSelectedLeaveId("")}

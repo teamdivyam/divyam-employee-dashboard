@@ -144,20 +144,12 @@ export default function MyExpensesPage() {
   });
 
   const officeAdvanceQuery = useQuery({
-    queryKey: ["employee-office-advance-expenses", monthPeriod],
+    queryKey: ["employee-office-advance-expenses", employeeId],
     queryFn: async ({ signal }) => {
-      const response = await EmployeeV2Service.getEmployeeExpenses({
-        monthPeriod,
-        pagination: 1,
-        limit: 100,
-        expenseFor: "All Expense",
-        category: "All Category",
-        paymentSource: "Office Expense Advance",
-        signal,
-      });
-      return normalizeExpenseResponse(response.data?.data).expenses;
+      const response = await EmployeeV2Service.getEmployeeOfficeAdvances({ employeeId, signal });
+      return response.data?.data?.advances || [];
     },
-    enabled: isOfficeAdvanceTab,
+    enabled: isOfficeAdvanceTab && Boolean(employeeId),
   });
 
   const selectedExpenseId = selectedExpense?.expenseId || selectedExpense?._id;
@@ -455,6 +447,7 @@ export default function MyExpensesPage() {
           actions={(
             <ExpensePageActions
               monthFilters={monthFilters}
+              showMonthFilter={!isOfficeAdvanceTab}
               onMonthChange={setMonthFilters}
               downloadDisabled={isOfficeAdvanceTab}
               downloading={downloadMutation.isPending}
@@ -466,11 +459,10 @@ export default function MyExpensesPage() {
         <section className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
           {isOfficeAdvanceTab ? (
             <OfficeAdvanceTab
-              analytics={analytics}
-              expenses={officeAdvanceQuery.data || []}
-              loading={officeAdvanceQuery.isFetching || analyticsQuery.isLoading}
+              advances={officeAdvanceQuery.data || []}
+              employee={currentEmployee}
+              loading={officeAdvanceQuery.isFetching || isEmployeeLoading}
               error={officeAdvanceQuery.error}
-              monthPeriod={monthPeriod}
               onRetry={() => officeAdvanceQuery.refetch()}
             />
           ) : <ListTab {...listTabProps} />}
