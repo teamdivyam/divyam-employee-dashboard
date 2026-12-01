@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useState } from "react";
 import { TablePagination } from "@components/components/DataPagination";
-import { CalendarDays, Download, FileText, Info, Loader2, ShieldCheck } from "lucide-react";
+import { Building2, CalendarDays, Download, FileText, Info, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@components/components/ui/button";
 import OfficeAdvanceDialog, { AdvanceEmployee } from "../OfficeAdvanceDialog";
 import { Card } from "@components/components/ui/card";
@@ -26,6 +26,15 @@ export default function OfficeAdvanceTab({ advances = [], loading, error, onRetr
   useEffect(() => {
     if (!availableIds.includes(selectedAdvanceId)) setSelectedAdvanceId(advanceModels[0].id);
   }, [availableIds, advanceModels, selectedAdvanceId]);
+
+  if (!loading && !error && !rows.length) {
+    return (
+      <div className="office-advance-empty" role="status">
+        <span className="office-advance-empty-icon" aria-hidden="true"><Building2 /></span>
+        <p>No office advance yet</p>
+      </div>
+    );
+  }
 
   const advance = advanceModels.find((item) => item.id === selectedAdvanceId) || advanceModels[0];
   const adjustedAngle = advance.adjustedPercentage * 3.6;

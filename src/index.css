@@ -821,8 +821,44 @@ body {
     font-size: 14px;
   }
 
-  .payroll-stat-card {
-    @apply rounded-lg border-border bg-card shadow-sm transition-colors;
+  .payroll-stat-grid {
+    @apply grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6;
+  }
+
+  .payroll-page .payroll-stat-card {
+    @apply min-w-0 rounded-xl shadow-sm transition-colors;
+  }
+
+  .payroll-page .payroll-stat-card-blue {
+    @apply border-blue-200 bg-blue-50 dark:border-blue-400/25 dark:bg-blue-400/10;
+  }
+
+  .payroll-page .payroll-stat-card-emerald {
+    @apply border-emerald-200 bg-emerald-50 dark:border-emerald-400/25 dark:bg-emerald-400/10;
+  }
+
+  .payroll-page .payroll-stat-card-orange {
+    @apply border-amber-200 bg-amber-50 dark:border-amber-400/25 dark:bg-amber-400/10;
+  }
+
+  .payroll-page .payroll-stat-card-violet {
+    @apply border-violet-200 bg-violet-50 dark:border-violet-400/25 dark:bg-violet-400/10;
+  }
+
+  .payroll-page .payroll-stat-content {
+    @apply flex min-h-20 items-center gap-2.5 p-3;
+  }
+
+  .payroll-stat-label {
+    @apply truncate text-[10px] font-medium leading-4 text-muted-foreground;
+  }
+
+  .payroll-stat-value {
+    @apply mt-1 max-w-full whitespace-normal break-words text-sm font-semibold leading-5 tracking-tight text-foreground;
+  }
+
+  .payroll-stat-note {
+    @apply mt-1 truncate text-[9px] font-medium leading-3 text-muted-foreground;
   }
 
   .payroll-stat-icon {
@@ -830,23 +866,495 @@ body {
   }
 
   .payroll-stat-icon-blue {
-    @apply bg-blue-500/10 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300;
+    @apply bg-blue-100 text-blue-700 dark:bg-blue-400/20 dark:text-blue-300;
   }
 
   .payroll-stat-icon-emerald {
-    @apply bg-emerald-500/10 text-emerald-600 dark:bg-emerald-400/10 dark:text-emerald-300;
+    @apply bg-emerald-100 text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-300;
   }
 
   .payroll-stat-icon-orange {
-    @apply bg-orange-500/10 text-orange-600 dark:bg-orange-400/10 dark:text-orange-300;
+    @apply bg-orange-100 text-orange-700 dark:bg-orange-400/20 dark:text-orange-300;
   }
 
   .payroll-stat-icon-violet {
-    @apply bg-violet-500/10 text-violet-600 dark:bg-violet-400/10 dark:text-violet-300;
+    @apply bg-violet-100 text-violet-700 dark:bg-violet-400/20 dark:text-violet-300;
   }
 
-  .payroll-panel {
-    @apply overflow-hidden rounded-lg border-border bg-card shadow-sm;
+  .payroll-stat-icon-indigo {
+    @apply bg-indigo-100 text-indigo-700 dark:bg-indigo-400/20 dark:text-indigo-300;
+  }
+
+  .payroll-page .payroll-panel {
+    @apply min-w-0 overflow-hidden rounded-lg border-border bg-card shadow-sm;
+  }
+
+  .payroll-page .payroll-panel-header {
+    @apply flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 rounded-t-lg border-b border-border px-4 py-3;
+  }
+
+  .payroll-page .payroll-panel-title {
+    @apply flex items-center gap-2 text-sm font-semibold;
+  }
+
+  .payroll-panel-title > svg {
+    @apply shrink-0 text-primary;
+  }
+
+  .payroll-page .payroll-header-violet {
+    @apply bg-violet-50 dark:bg-violet-400/10;
+  }
+
+  .payroll-page .payroll-header-blue {
+    @apply bg-blue-50 dark:bg-blue-400/10;
+  }
+
+  .payroll-page .payroll-header-emerald {
+    @apply bg-emerald-50 dark:bg-emerald-400/10;
+  }
+
+  /* Match the admin detail tables while retaining employee columns and actions. */
+  .payroll-page table thead tr {
+    @apply border-b border-border bg-muted/60 hover:bg-muted/60;
+  }
+
+  .payroll-page table th {
+    @apply h-11 whitespace-nowrap px-3 text-[11px] font-semibold leading-none tracking-[0.01em] text-foreground first:pl-4 last:pr-4;
+  }
+
+  .payroll-page table td:not([colspan]) {
+    @apply px-3 py-3 text-[11px] first:pl-4 last:pr-4;
+  }
+
+  .payroll-page table tbody tr {
+    @apply hover:bg-muted/25;
+  }
+
+  .payroll-page .payroll-history-table :is(th, td):nth-child(n+2):nth-child(-n+5),
+  .payroll-page .payroll-allowance-table :is(th, td):nth-child(2),
+  .payroll-page .payroll-allowance-table :is(th, td):nth-child(6),
+  .payroll-page .payroll-advance-table :is(th, td):nth-child(3),
+  .payroll-page .payroll-advance-table :is(th, td):nth-child(7) {
+    @apply text-right tabular-nums;
+  }
+
+  .payroll-page .payroll-history-table :is(th, td):nth-child(n+6),
+  .payroll-page .payroll-allowance-table :is(th, td):nth-child(4),
+  .payroll-page .payroll-allowance-table :is(th, td):nth-child(5),
+  .payroll-page .payroll-allowance-table :is(th, td):nth-child(n+7),
+  .payroll-page .payroll-advance-table :is(th, td):nth-child(5),
+  .payroll-page .payroll-advance-table :is(th, td):nth-child(6),
+  .payroll-page .payroll-advance-table :is(th, td):nth-child(n+8) {
+    @apply text-center;
+  }
+
+  .payroll-page .payroll-included-total {
+    @apply mt-3 flex flex-wrap items-center justify-center gap-x-16 gap-y-2 rounded-md border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs font-medium text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300;
+  }
+
+  .payroll-page .payroll-included-total strong {
+    @apply text-sm font-semibold tabular-nums;
+  }
+
+  .payroll-tab-section,
+  .payroll-tab-body {
+    @apply min-w-0 w-full;
+  }
+
+  .payroll-page .payroll-month-filter {
+    @apply h-11 shrink-0 bg-white text-foreground shadow-sm dark:bg-card;
+    border-radius: var(--radius);
+  }
+
+  .payroll-month-filter > button {
+    @apply w-9;
+  }
+
+  .payroll-month-filter > span {
+    @apply text-[13px] font-medium;
+  }
+
+  .payroll-page .payroll-tab-toolbar {
+    @apply mb-3 flex flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-0 p-0;
+  }
+
+  .payroll-tab-heading {
+    @apply mb-3 space-y-1;
+  }
+
+  .payroll-page .payroll-tab-title {
+    @apply flex items-center gap-2 text-sm font-semibold text-foreground;
+  }
+
+  .payroll-tab-actions {
+    @apply ml-auto flex flex-wrap items-center justify-end gap-2;
+  }
+
+  .payroll-table-frame {
+    @apply w-full min-w-0 overflow-hidden rounded-md border border-border bg-card;
+  }
+
+  .payroll-page .payroll-allowance-table {
+    @apply min-w-[1040px];
+  }
+
+  .payroll-page .payroll-advance-table {
+    @apply min-w-[1120px];
+  }
+
+  .payroll-page .payroll-reimbursements-table {
+    @apply min-w-[1200px] table-fixed;
+  }
+
+  .payroll-reimbursement-employee-col { width: 13%; }
+  .payroll-reimbursement-linked-col { width: 18%; }
+
+  .payroll-reimbursement-name-col {
+    width: 14%;
+  }
+
+  .payroll-reimbursement-action-col {
+    width: 9%;
+  }
+
+  .payroll-reimbursement-employee {
+    @apply flex min-w-0 items-center gap-2;
+  }
+
+  .payroll-page .payroll-reimbursement-avatar {
+    @apply h-7 w-7 shrink-0 border border-border;
+  }
+
+  .payroll-reimbursement-avatar > span {
+    @apply bg-blue-500 text-[9px] font-medium text-white;
+  }
+
+  .payroll-reimbursement-employee > span,
+  .payroll-reimbursement-name {
+    @apply truncate text-[11px] font-medium;
+  }
+
+  .payroll-reimbursement-reference {
+    @apply mt-0.5 truncate text-[9px] text-muted-foreground;
+  }
+
+  .payroll-page .payroll-reimbursement-message {
+    @apply h-28 text-center text-[11px] text-muted-foreground;
+  }
+
+  .payroll-reimbursement-message button {
+    @apply mt-3;
+  }
+
+  .payroll-page .payroll-reimbursements-table tbody tr {
+    @apply h-16;
+  }
+
+  .payroll-page .payroll-reimbursements-table td:not([colspan]) {
+    @apply overflow-hidden text-ellipsis;
+  }
+
+  .payroll-page .payroll-reimbursements-table th {
+    @apply whitespace-normal leading-4;
+  }
+
+  .payroll-page .payroll-request-name {
+    @apply max-w-[240px] text-left font-semibold;
+  }
+
+  .payroll-request-name > span {
+    @apply block truncate;
+  }
+
+  .payroll-money-cell {
+    @apply whitespace-nowrap font-semibold tabular-nums;
+  }
+
+  .payroll-request-status {
+    @apply whitespace-nowrap px-2 py-0.5 text-[10px] font-medium shadow-none;
+  }
+
+  .payroll-request-detail.payroll-request-detail {
+    @apply grid max-h-[94dvh] w-[calc(100%-1rem)] max-w-[660px] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-xl border-border bg-background p-0 text-foreground shadow-xl;
+  }
+
+  .payroll-request-detail.payroll-request-detail-advance {
+    @apply max-w-[710px];
+  }
+
+  .payroll-request-detail > button {
+    @apply right-4 top-4;
+  }
+
+  .payroll-request-detail-header {
+    @apply border-b border-violet-100 bg-violet-50 px-4 py-3 text-left dark:border-violet-400/20 dark:bg-violet-400/10;
+  }
+
+  .payroll-request-detail-heading {
+    @apply flex min-w-0 flex-wrap items-center gap-2 pr-8;
+  }
+
+  .payroll-request-detail-heading > .payroll-request-status {
+    @apply ml-auto max-w-full whitespace-normal;
+  }
+
+  .payroll-request-detail-heading-icon {
+    @apply grid h-8 w-8 shrink-0 place-items-center rounded-lg text-blue-600 dark:text-blue-300;
+  }
+
+  .payroll-request-detail .payroll-request-detail-title {
+    @apply text-sm font-semibold leading-5;
+  }
+
+  .payroll-request-detail .payroll-request-detail-reference {
+    @apply mt-0.5 text-[10px] font-normal text-muted-foreground;
+  }
+
+  .payroll-request-detail-body {
+    @apply min-h-0 space-y-2.5 overflow-y-auto p-3;
+  }
+
+  .payroll-request-detail .payroll-request-section {
+    @apply min-w-0 overflow-hidden rounded-lg border-border bg-card shadow-none;
+  }
+
+  .payroll-request-detail .payroll-request-section-header {
+    @apply flex min-h-9 flex-row flex-wrap items-center gap-2 space-y-0 border-b px-3 py-1.5;
+  }
+
+  .payroll-request-detail .payroll-request-section-title {
+    @apply min-w-0 flex-1 text-[11px] font-semibold leading-4;
+  }
+
+  .payroll-request-section-number {
+    @apply grid h-5 w-5 shrink-0 place-items-center rounded-full text-[9px] font-semibold text-white;
+  }
+
+  .payroll-request-section-blue > .payroll-request-section-header {
+    @apply border-blue-200 bg-blue-50/60 text-blue-700 dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-300;
+  }
+
+  .payroll-request-section-green > .payroll-request-section-header {
+    @apply border-emerald-200 bg-emerald-50/60 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300;
+  }
+
+  .payroll-request-section-violet > .payroll-request-section-header {
+    @apply border-violet-200 bg-violet-50/60 text-violet-700 dark:border-violet-400/30 dark:bg-violet-400/10 dark:text-violet-300;
+  }
+
+  .payroll-request-section-blue .payroll-request-section-number { @apply bg-blue-600; }
+  .payroll-request-section-green .payroll-request-section-number { @apply bg-emerald-600; }
+  .payroll-request-section-violet .payroll-request-section-number { @apply bg-violet-600; }
+
+  .payroll-request-detail .payroll-request-section-content {
+    @apply space-y-3 p-3;
+  }
+
+  .payroll-request-detail .payroll-request-readonly {
+    @apply gap-1 border-border bg-background px-1.5 py-0.5 text-[9px] font-medium text-muted-foreground;
+  }
+
+  .payroll-request-facts {
+    @apply grid gap-3 sm:grid-cols-3;
+  }
+
+  .payroll-request-fact > p,
+  .payroll-request-field-label {
+    @apply mb-1.5 flex items-center gap-1.5 text-[10px] font-medium leading-4 text-muted-foreground;
+  }
+
+  .payroll-request-fact svg {
+    @apply shrink-0 text-blue-600 dark:text-blue-300;
+  }
+
+  .payroll-request-fact strong {
+    @apply block break-words text-[11px] font-semibold leading-4;
+  }
+
+  .payroll-request-notes,
+  .payroll-request-decision-grid {
+    @apply grid gap-3 sm:grid-cols-2;
+  }
+
+  .payroll-request-detail-advance .payroll-request-notes {
+    @apply grid-cols-1;
+  }
+
+  .payroll-request-full-field {
+    @apply sm:col-span-2;
+  }
+
+  .payroll-request-readonly-field {
+    @apply min-h-9 whitespace-pre-wrap break-words rounded-md border border-border bg-background px-3 py-2 text-[11px] leading-5;
+  }
+
+  .payroll-request-field-blue {
+    @apply border-blue-200 bg-blue-50/30 dark:border-blue-400/30 dark:bg-blue-400/5;
+  }
+
+  .payroll-request-field-violet {
+    @apply border-violet-200 bg-violet-50/30 dark:border-violet-400/30 dark:bg-violet-400/5;
+  }
+
+  .payroll-request-empty,
+  .payroll-request-updated {
+    @apply text-[10px] text-muted-foreground;
+  }
+
+  .payroll-request-updated {
+    @apply border-t border-border pt-2;
+  }
+
+  .payroll-request-detail-attachments a {
+    @apply min-h-12;
+  }
+
+  .payroll-request-detail-attachments .truncate {
+    @apply text-[11px];
+  }
+
+  .payroll-request-response-form {
+    @apply rounded-lg border border-emerald-200 bg-emerald-50/40 p-3 dark:border-emerald-400/25 dark:bg-emerald-400/5;
+  }
+
+  .payroll-request-detail .payroll-request-detail-footer {
+    @apply flex-row justify-end border-t border-border bg-card px-4 py-3;
+  }
+
+  .payroll-payment-status {
+    @apply gap-1.5 whitespace-nowrap px-2 py-1 text-[10px] font-medium shadow-none;
+  }
+
+  .payroll-recommended-amount {
+    @apply mt-0.5 text-center text-[10px] font-semibold tabular-nums;
+  }
+
+  :is(.payroll-page, .payroll-request-detail) .payroll-status-blue {
+    @apply border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-300;
+  }
+
+  :is(.payroll-page, .payroll-request-detail) .payroll-status-orange {
+    @apply border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-400/30 dark:bg-orange-400/10 dark:text-orange-300;
+  }
+
+  :is(.payroll-page, .payroll-request-detail) .payroll-status-violet {
+    @apply border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-400/30 dark:bg-violet-400/10 dark:text-violet-300;
+  }
+
+  :is(.payroll-page, .payroll-request-detail) .payroll-status-green {
+    @apply border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300;
+  }
+
+  :is(.payroll-page, .payroll-request-detail) .payroll-status-red {
+    @apply border-red-200 bg-red-50 text-red-700 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300;
+  }
+
+  :is(.payroll-page, .payroll-request-detail) .payroll-status-yellow {
+    @apply border-yellow-200 bg-yellow-50 text-yellow-700 dark:border-yellow-400/30 dark:bg-yellow-400/10 dark:text-yellow-300;
+  }
+
+  :is(.payroll-page, .payroll-request-detail) .payroll-status-neutral {
+    @apply border-border bg-muted text-muted-foreground;
+  }
+
+  .payroll-page .payroll-payment-table {
+    @apply min-w-[980px];
+  }
+
+  .payroll-page .payroll-table-view {
+    @apply inline-flex h-7 min-w-[72px] items-center justify-center gap-1.5 border border-sky-200 bg-sky-50 px-2 text-[10px] font-medium text-sky-700 shadow-none hover:bg-sky-100 hover:text-sky-800 dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-300 dark:hover:bg-sky-400/20 dark:hover:text-sky-200;
+  }
+
+  .payroll-table-view > svg {
+    @apply h-3 w-3 shrink-0;
+  }
+
+  .payroll-page .payroll-payment-table tbody tr {
+    @apply h-14;
+  }
+
+  .payroll-page .payroll-payment-table td:not([colspan]) {
+    @apply py-1.5;
+  }
+
+  .payroll-page .payroll-payment-table :is(th, td):nth-child(3),
+  .payroll-page .payroll-reimbursements-table :is(th, td):nth-child(5),
+  .payroll-page .payroll-reimbursements-table :is(th, td):nth-child(6),
+  .payroll-page .payroll-loan-table :is(th, td):nth-child(3),
+  .payroll-page .payroll-loan-table :is(th, td):nth-child(6) {
+    @apply text-right tabular-nums;
+  }
+
+  .payroll-page .payroll-payment-table :is(th, td):nth-child(5),
+  .payroll-page .payroll-reimbursements-table :is(th, td):nth-child(8),
+  .payroll-page .payroll-loan-table :is(th, td):nth-child(5),
+  .payroll-page .payroll-loan-table :is(th, td):last-child,
+  .payroll-page .payroll-queries-table :is(th, td):nth-child(n+6) {
+    @apply text-center;
+  }
+
+  .payroll-page .payroll-payment-table td:nth-child(3) {
+    @apply font-semibold text-emerald-700 dark:text-emerald-300;
+  }
+
+  .payroll-reimbursement-totals {
+    @apply mt-3 grid overflow-hidden rounded-lg border border-emerald-200 bg-emerald-50/70 dark:border-emerald-400/25 dark:bg-emerald-400/10 sm:grid-cols-3;
+  }
+
+  .payroll-reimbursement-totals > div {
+    @apply gap-3 px-4 py-3;
+  }
+
+  .payroll-reimbursement-totals p:first-child {
+    @apply text-[10px] font-medium;
+  }
+
+  .payroll-reimbursement-totals p + p {
+    @apply text-sm font-semibold;
+  }
+
+  .payroll-reimbursement-totals > div > span {
+    @apply h-10 w-10;
+  }
+
+  .payroll-reimbursement-totals svg {
+    @apply h-[18px] w-[18px];
+  }
+
+  .payroll-loan-tab {
+    @apply min-w-0 space-y-3;
+  }
+
+  .payroll-page .payroll-loan-table {
+    @apply min-w-[900px] table-fixed;
+  }
+
+  .payroll-page .payroll-loan-table :is(th, td) {
+    @apply whitespace-normal break-words;
+  }
+
+  .payroll-recovery-track {
+    @apply h-1.5 overflow-hidden rounded-full bg-orange-200 dark:bg-orange-400/25;
+  }
+
+  .payroll-recovery-fill {
+    @apply h-full rounded-full bg-emerald-500;
+  }
+
+  .payroll-queries-layout {
+    @apply w-full min-w-0 space-y-3;
+  }
+
+  .payroll-page .payroll-queries-panel > .payroll-tab-toolbar {
+    @apply mb-0 px-3 pt-3;
+  }
+
+  .payroll-page .payroll-queries-table {
+    @apply min-w-[820px];
+  }
+
+  .payroll-query-help {
+    @apply grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3;
   }
 
   .payroll-payment-table th {
@@ -2471,3 +2979,29 @@ input[type="number"]::-webkit-outer-spin-button {
 /* Align the heading with View, reserving the menu button and its gap. */
 .expense-action-heading { display: flex; justify-content: flex-end; padding-right: 28px; }
 .expense-action-heading > span, .expense-action-view { width: 44px; text-align: center; }
+
+/* Expense status pills match the light reference with dedicated dark variants. */
+.expense-status-badge { display: inline-flex; align-items: center; white-space: nowrap; border: 1px solid hsl(var(--border)); border-radius: 5px; padding: 3px 8px; font-size: 10px; line-height: 14px; font-weight: 500; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); }
+.expense-status-approved { background: #ecfdf5; border-color: #a7f3d0; color: #059688; }
+.expense-status-finance { background: #fff7ed; border-color: #fed7aa; color: #ea580c; }
+.expense-status-admin { background: #faf5ff; border-color: #e9d5ff; color: #9333ea; }
+.expense-status-submitted { background: hsl(var(--primary) / .06); border-color: hsl(var(--primary) / .25); color: hsl(var(--primary)); }
+.expense-status-large { font-size: 11px; }
+.dark .expense-status-approved { background: #10b98114; border-color: #34d39940; color: #6ee7b7; }
+.dark .expense-status-finance { background: #f9731614; border-color: #fb923c40; color: #fdba74; }
+.dark .expense-status-admin { background: #a855f714; border-color: #c084fc40; color: #d8b4fe; }
+
+/* My Expenses toolbar and filter sizing. */
+.my-expenses-page .expense-toolbar-button,
+.my-expenses-page .expense-month-filter > div { height: 44px; }
+.my-expenses-page .expense-toolbar-button { font-size: 11px; }
+.my-expenses-page .expense-month-filter > div { background: hsl(var(--card)); color: hsl(var(--card-foreground)); }
+.my-expenses-page .expense-month-filter > div > span { font-size: 13px; }
+.my-expenses-page .expense-filter-input { font-size: 10px; }
+.my-expenses-page .expense-filter-input::placeholder { font-size: 12px; }
+.my-expenses-page .expense-filter-select { font-size: 11px; }
+.expense-filter-option { font-size: 13px; }
+
+.office-advance-empty { display: flex; min-height: 260px; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 32px 16px; color: hsl(var(--muted-foreground)); font-size: 13px; font-weight: 400; text-align: center; }
+.office-advance-empty-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); }
+.office-advance-empty-icon svg { width: 22px; height: 22px; stroke-width: 1.5; }

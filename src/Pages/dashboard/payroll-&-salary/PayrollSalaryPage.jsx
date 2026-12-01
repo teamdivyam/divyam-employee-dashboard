@@ -4,10 +4,15 @@ import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
-  ArrowRight,
+  RotateCcw,
+  CheckCircle2,
+  XCircle,
+  ArrowDownToLine,
+  BadgeCheck,
   BadgeIndianRupee,
   Banknote,
   CalendarDays,
+  CalendarCheck2,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -26,6 +31,7 @@ import {
   Info,
   IndianRupee,
   Landmark,
+  LockKeyhole,
   Loader2,
   MessageSquareMore,
   Paperclip,
@@ -58,18 +64,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@components/components/ui/select';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@components/components/ui/sheet';
 import TabComp, { TabsContent } from '@components/components/tab-comp';
 import { Textarea } from '@components/components/ui/textarea';
 import MonthFilterControl from '@components/components/MonthFilterControl';
+import { TablePagination } from '@components/components/DataPagination';
 import EmployeeV2Service from '@/services/employee-v2.service';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
+import { Avatar, AvatarFallback, AvatarImage } from '@components/components/ui/avatar';
+import LinkedToDisplay from '../my-expenses/components/LinkedToDisplay';
+import ExpenseDetailDialog from '../my-expenses/components/ExpenseDetailDialog';
+import { getInitials, normalizeExpenseResponse } from '../my-expenses/components/expense.utils';
+import { getStoredPayrollMonth, storePayrollMonth } from './payroll-month-filter';
 import {
   ADVANCE_REQUEST_STATUS,
   advanceRequestFiltersSchema,
@@ -207,7 +212,7 @@ const progress = [
   ['Payslip Generated', '—', 'idle'],
 ];
 
-const reimbursementRows = [];
+
 
 const formatQueryDate = (value) => {
   if (!value) return '—';
@@ -243,15 +248,67 @@ function StatusBadge({ value }) {
   );
 }
 
-function PanelHeader({ icon: Icon, title, action }) {
+function PanelHeader({ icon: Icon, title, action, tone = 'neutral' }) {
+  const toneClass = {
+    neutral: '',
+    violet: 'payroll-header-violet',
+    blue: 'payroll-header-blue',
+    emerald: 'payroll-header-emerald',
+  }[tone];
   return (
-    <CardHeader className="flex flex-row items-center justify-between space-y-0 border-b border-border px-4 py-3">
-      <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-        <Icon size={16} className="text-primary" />
+    <CardHeader className={`payroll-panel-header ${toneClass}`}>
+      <CardTitle className="payroll-panel-title">
+        <Icon size={16} aria-hidden="true" />
         {title}
       </CardTitle>
       {action}
     </CardHeader>
+  );
+}
+
+function RequestStatusBadge({ value }) {
+  const tones = {
+    'Pending Finance Review': 'payroll-status-blue',
+    'Clarification Requested': 'payroll-status-orange',
+    'Pending Admin Approval': 'payroll-status-violet',
+    Approved: 'payroll-status-green',
+    Rejected: 'payroll-status-red',
+    Cancelled: 'payroll-status-red',
+    Applied: 'payroll-status-yellow',
+    Paid: 'payroll-status-green',
+  };
+  return <Badge variant="outline" className={`payroll-request-status ${tones[value] || 'payroll-status-neutral'}`}>{value || '—'}</Badge>;
+}
+
+function FinanceRecommendation({ review, showAmount = false }) {
+  const recommendation = review?.recommendation || 'Pending';
+  const tone = recommendation === 'Recommended' ? 'payroll-status-green'
+    : recommendation === 'Not Recommended' ? 'payroll-status-red' : 'payroll-status-orange';
+  return (
+    <div>
+      <Badge variant="outline" className={`payroll-request-status ${tone}`}>{recommendation}</Badge>
+      {showAmount && recommendation === 'Recommended' && review?.recommendedAmount != null && (
+        <p className="payroll-recommended-amount">{currency(review.recommendedAmount)}</p>
+      )}
+    </div>
+  );
+}
+
+function PaymentStatusBadge({ value }) {
+  const styles = {
+    Pending: [Clock3, 'payroll-status-orange'],
+    Processing: [Loader2, 'payroll-status-blue'],
+    Paid: [CheckCircle2, 'payroll-status-green'],
+    'Partially Paid': [Clock3, 'payroll-status-blue'],
+    Failed: [XCircle, 'payroll-status-red'],
+    Reversed: [RotateCcw, 'payroll-status-neutral'],
+  };
+  const [Icon, tone] = styles[value] || [Circle, 'payroll-status-neutral'];
+  return (
+    <Badge variant="outline" className={`payroll-payment-status ${tone}`}>
+      <Icon size={14} className={value === 'Processing' ? 'animate-spin' : undefined} aria-hidden="true" />
+      {value || '—'}
+    </Badge>
   );
 }
 
@@ -265,18 +322,28 @@ function EmptyTableRow({ colSpan }) {
   );
 }
 
+// Keep complete class names visible to Tailwind's content scanner.
+const statToneClasses = {
+  blue: ['payroll-stat-card-blue', 'payroll-stat-icon-blue'],
+  emerald: ['payroll-stat-card-emerald', 'payroll-stat-icon-emerald'],
+  orange: ['payroll-stat-card-orange', 'payroll-stat-icon-orange'],
+  violet: ['payroll-stat-card-violet', 'payroll-stat-icon-violet'],
+  indigo: ['payroll-stat-card-violet', 'payroll-stat-icon-indigo'],
+};
+
 function StatCard({ data }) {
   const [label, value, note, Icon, tone] = data;
+  const [cardTone, iconTone] = statToneClasses[tone];
   return (
-    <Card className="payroll-stat-card">
-      <CardContent className="flex items-center gap-3 p-4">
-        <span className={`payroll-stat-icon payroll-stat-icon-${tone}`}>
-          <Icon size={19} strokeWidth={1.8} />
+    <Card className={`payroll-stat-card ${cardTone}`}>
+      <CardContent className="payroll-stat-content">
+        <span className={`payroll-stat-icon ${iconTone}`}>
+          <Icon size={18} aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
-          <p className="mt-1 truncate text-sm font-semibold text-foreground">{value}</p>
-          <p className={`mt-1 text-[10px] font-medium ${tone === 'emerald' ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>
+          <p className="payroll-stat-label">{label}</p>
+          <p className="payroll-stat-value" title={String(value)}>{value}</p>
+          <p className="payroll-stat-note">
             {note}
           </p>
         </div>
@@ -327,7 +394,7 @@ function SalaryBreakdown({ payrollSalary }) {
 
   return (
     <Card className="payroll-panel">
-      <PanelHeader icon={FileCheck2} title={`Salary Breakdown – ${formatMonth(payrollSalary?.month)}`} />
+      <PanelHeader icon={FileCheck2} title={`Salary Breakdown – ${formatMonth(payrollSalary?.month)}`} tone="violet" />
       <CardContent className="p-4">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {[
@@ -379,6 +446,7 @@ function AttendanceSnapshot({ payrollSalary }) {
       <PanelHeader
         icon={FileText}
         title="Attendance & Leave Snapshot"
+        tone="blue"
         action={<StatusBadge value={attendanceStatus} />}
       />
       <CardContent className="p-4">
@@ -411,7 +479,7 @@ function AttendanceSnapshot({ payrollSalary }) {
 function PayrollProgress() {
   return (
     <Card className="payroll-panel">
-      <PanelHeader icon={FileClock} title="Payroll Progress" />
+      <PanelHeader icon={FileClock} title="Payroll Progress" tone="blue" />
       <CardContent className="p-4">
         <div className="grid grid-cols-3 gap-y-5 sm:grid-cols-6">
           {progress.map(([label, date, state], index) => (
@@ -485,14 +553,13 @@ function PaymentTab({ period }) {
   };
 
   return (
-    <Card className="payroll-panel">
-      <PanelHeader icon={FileText} title={`Payment History — ${formatMonth(period)}`} />
+    <Card className="payroll-panel payroll-payment-panel">
       <CardContent className="p-0">
         <Table className="payroll-payment-table" aria-label={`Payment history for ${formatMonth(period)}`} aria-busy={employeeQuery.isFetching || payoutsQuery.isFetching}>
           <TableHeader>
             <TableRow>
               {['Payroll Month', 'Purpose', 'Payout Amount', 'Payment Mode', 'Payment Status', 'Paid On', 'Reference / UTR'].map((heading) => (
-                <TableHead key={heading}>{heading}</TableHead>
+                <TableHead key={heading} scope="col">{heading}</TableHead>
               ))}
             </TableRow>
           </TableHeader>
@@ -524,7 +591,7 @@ function PaymentTab({ period }) {
                 <TableCell>{payout.purpose || '—'}</TableCell>
                 <TableCell>{formatPayoutAmount(payout)}</TableCell>
                 <TableCell>{payout.paymentMode || '—'}</TableCell>
-                <TableCell><StatusBadge value={payout.status || '—'} /></TableCell>
+                <TableCell><PaymentStatusBadge value={payout.status} /></TableCell>
                 <TableCell>{formatDateTime(payout.paidAt)}</TableCell>
                 <TableCell><span title="Payment reference is not provided">—</span></TableCell>
               </TableRow>
@@ -553,9 +620,9 @@ function SalaryHistory({ payrollSalary, isPending, isError, onRetry, isFetching 
 
   return (
     <Card className="payroll-panel">
-      <PanelHeader icon={FileText} title="Salary & Payment History" />
+      <PanelHeader icon={FileText} title="Salary & Payment History" tone="emerald" />
       <CardContent className="p-0">
-        <Table>
+        <Table className="payroll-history-table">
           <TableHeader>
             <TableRow className="bg-muted/45 hover:bg-muted/45">
               {['Month', 'Gross Earnings', 'Deduction', 'Net Salary', 'Amount Paid', 'Payment Status', 'Paid On', 'Payslip'].map((heading) => (
@@ -961,7 +1028,7 @@ function PayrollAttachmentList({ attachments }) {
   );
 }
 
-function AllowanceTab({ filters, onFilterChange, payrollSalary }) {
+function AllowanceTab({ filters, payrollSalary }) {
   const queryClient = useQueryClient();
   const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState(null);
@@ -1031,25 +1098,15 @@ function AllowanceTab({ filters, onFilterChange, payrollSalary }) {
   const total = Number(pagination.total) || allowanceRequests.length;
   const limit = Number(pagination.limit) || 20;
   const currentPage = Number(pagination.page) || page;
-  const firstResult = total ? ((currentPage - 1) * limit) + 1 : 0;
-  const lastResult = total ? Math.min(currentPage * limit, total) : 0;
 
-  const handleFilterChange = (updater) => {
+  useEffect(() => {
     setPage(1);
-    onFilterChange(updater);
-  };
+  }, [selectedMonth]);
 
   return (
-    <Card className="payroll-panel">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-border px-4 py-3">
-        <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-blue-500/10 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300">
-            <BadgeIndianRupee className="h-4 w-4" aria-hidden="true" />
-          </span>
-          Allowance
-        </CardTitle>
-        <div className="flex flex-wrap items-center gap-2">
-          <MonthFilterControl filters={filters} onFilterChange={handleFilterChange} />
+    <section className="payroll-tab-section">
+      <div className="payroll-tab-toolbar">
+        <div className="payroll-tab-actions">
           <Button variant="outline" size="sm" className="h-8 gap-2 px-3 text-xs font-medium">
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             Download
@@ -1064,15 +1121,15 @@ function AllowanceTab({ filters, onFilterChange, payrollSalary }) {
             Request Allowance
           </Button>
         </div>
-      </CardHeader>
+      </div>
 
-      <CardContent className="p-4">
-        <div className="overflow-hidden rounded-md border border-border">
-          <Table>
+      <div className="payroll-tab-body">
+        <div className="payroll-table-frame">
+          <Table className="payroll-allowance-table">
             <TableHeader>
               <TableRow className="bg-muted/45 hover:bg-muted/45">
-                {['Allowance Name', 'Frequency', 'Amount', 'Effective From', 'Included in Salary', 'Status', 'Action'].map((heading) => (
-                  <TableHead key={heading} className="h-9 whitespace-nowrap px-3 text-[10px]">
+                {['Allowance Name', 'Requested Amount', 'Included in Salary', 'Finance Recommendation', 'Approved Date', 'Approved Amount', 'Status', 'Action'].map((heading) => (
+                  <TableHead key={heading} scope="col">
                     {heading}
                   </TableHead>
                 ))}
@@ -1081,7 +1138,7 @@ function AllowanceTab({ filters, onFilterChange, payrollSalary }) {
             <TableBody>
               {allowanceRequestsQuery.isPending && (
                 <TableRow>
-                  <TableCell colSpan={7} className="h-20 text-center text-xs text-muted-foreground">
+                  <TableCell colSpan={8} className="h-20 text-center text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin" /> Loading allowance requests...
                     </span>
@@ -1090,88 +1147,52 @@ function AllowanceTab({ filters, onFilterChange, payrollSalary }) {
               )}
               {allowanceRequestsQuery.isError && (
                 <TableRow>
-                  <TableCell colSpan={7} className="h-20 text-center text-xs text-red-600 dark:text-red-300">
+                  <TableCell colSpan={8} className="h-20 text-center text-xs text-red-600 dark:text-red-300">
                     {getAllowanceApiErrorMessage(allowanceRequestsQuery.error, 'Unable to load allowance requests')}
                   </TableCell>
                 </TableRow>
               )}
               {!allowanceRequestsQuery.isPending && !allowanceRequestsQuery.isError && !allowanceRequests.length && (
-                <EmptyTableRow colSpan={7} />
+                <EmptyTableRow colSpan={8} />
               )}
               {allowanceRequests.map((request) => (
                 <TableRow key={request._id} className="hover:bg-muted/25">
-                  <TableCell className="max-w-[240px] px-3 py-3 text-xs font-semibold" title={(typeof request.allowanceName === 'string' && request.allowanceName.trim()) || request.reason || undefined}>
-                    <span className="block truncate">{(typeof request.allowanceName === 'string' && request.allowanceName.trim()) || request.reason || getPayrollRequestReference(request, 'Allowance')}</span>
+                  <TableCell className="payroll-request-name" title={request.allowanceName || request.reason || undefined}>
+                    <span>{request.allowanceName || request.reason || getPayrollRequestReference(request, 'Allowance')}</span>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap px-3 py-3 text-xs">—</TableCell>
-                  <TableCell className="whitespace-nowrap px-3 py-3 text-xs font-semibold">{currency(request.requestedAmount)}</TableCell>
-                  <TableCell className="whitespace-nowrap px-3 py-3 text-xs">{formatMonth(request.requestMonth)}</TableCell>
+                  <TableCell className="payroll-money-cell">{currency(request.requestedAmount)}</TableCell>
+                  <TableCell>{formatMonth(request.requestMonth)}</TableCell>
+                  <TableCell><FinanceRecommendation review={request.financeReview} /></TableCell>
+                  <TableCell>{formatQueryDate(request.adminDecision?.decidedAt)}</TableCell>
+                  <TableCell className="payroll-money-cell">{currency(request.adminDecision?.approvedAmount)}</TableCell>
+                  <TableCell><RequestStatusBadge value={request.status} /></TableCell>
                   <TableCell className="whitespace-nowrap px-3 py-3 text-xs">
-                    {request.status === ALLOWANCE_REQUEST_STATUS.APPLIED ? formatMonth(request.requestMonth) : '—'}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap px-3 py-3 text-xs">
-                    <StatusBadge value={request.status || '—'} />
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap px-3 py-3 text-xs">
-                    <button
+                    <Button variant="outline" size="sm"
                       type="button"
-                      className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+                      className="payroll-table-view"
                       onClick={() => setSelectedRequest(request)}
                     >
-                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                       View
-                    </button>
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-          {Number(pagination.totalPages) > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-3 py-2">
-              <p className="text-[10px] text-muted-foreground">
-                Showing {firstResult} to {lastResult} of {total} requests
-              </p>
-              <div className="flex items-center gap-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="h-7 w-7"
-                  aria-label="Previous page"
-                  onClick={() => setPage((current) => Math.max(current - 1, 1))}
-                  disabled={page <= 1 || allowanceRequestsQuery.isFetching}
-                >
-                  <ChevronLeft className="h-3 w-3" />
-                </Button>
-                <Button type="button" size="icon" className="h-7 w-7 text-[10px]" disabled>
-                  {currentPage}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="h-7 w-7"
-                  aria-label="Next page"
-                  onClick={() => setPage((current) => Math.min(current + 1, totalPages))}
-                  disabled={page >= totalPages || allowanceRequestsQuery.isFetching}
-                >
-                  <ChevronRight className="h-3 w-3" />
-                </Button>
-              </div>
-            </div>
-          )}
+          <TablePagination
+            pagination={{ page: currentPage, limit, total, totalPages }}
+            itemLabel="requests"
+            disabled={allowanceRequestsQuery.isFetching || allowanceRequestsQuery.isError}
+            onPageChange={setPage}
+          />
         </div>
 
-        <div className="mt-3 flex items-center justify-center gap-16 rounded-md border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-sm font-medium text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300">
+        <div className="payroll-included-total">
           <span>Total Allowance Included</span>
           <strong className="text-lg font-semibold">{currency(payrollSalary?.salaryBreakdown?.earnings?.allowance)}</strong>
         </div>
 
-        <div className="mt-3 flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50/70 px-3 py-2.5 text-[11px] text-blue-700 dark:border-blue-400/25 dark:bg-blue-400/10 dark:text-blue-300">
-          <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Approved requests are added to payroll only after their status changes to Applied.
-        </div>
-      </CardContent>
+      </div>
       <PayrollRequestDialog
         open={isRequestDialogOpen}
         onOpenChange={setIsRequestDialogOpen}
@@ -1183,7 +1204,7 @@ function AllowanceTab({ filters, onFilterChange, payrollSalary }) {
         validationSchema={createAllowanceRequestSchema}
         isSubmitting={createAllowanceMutation.isPending}
       />
-      <PayrollRequestDetailSheet
+      <PayrollRequestDetailDialog
         request={selectedRequest}
         requestType="Allowance"
         requestStatus={ALLOWANCE_REQUEST_STATUS}
@@ -1203,11 +1224,25 @@ function AllowanceTab({ filters, onFilterChange, payrollSalary }) {
         onConfirm={() => deleteAllowanceMutation.mutate(requestToDelete?._id)}
         isPending={deleteAllowanceMutation.isPending}
       />
+    </section>
+  );
+}
+
+function RequestDetailSection({ number, title, tone, action, children }) {
+  const toneClass = { blue: 'payroll-request-section-blue', green: 'payroll-request-section-green', violet: 'payroll-request-section-violet' }[tone];
+  return (
+    <Card className={`payroll-request-section ${toneClass}`}>
+      <CardHeader className="payroll-request-section-header">
+        <span className="payroll-request-section-number">{number}</span>
+        <CardTitle className="payroll-request-section-title">{title}</CardTitle>
+        {action}
+      </CardHeader>
+      <CardContent className="payroll-request-section-content">{children}</CardContent>
     </Card>
   );
 }
 
-function PayrollRequestDetailSheet({
+function PayrollRequestDetailDialog({
   request,
   requestType = 'Advance',
   requestStatus = ADVANCE_REQUEST_STATUS,
@@ -1259,88 +1294,88 @@ function PayrollRequestDetailSheet({
   };
 
   return (
-    <Sheet open={Boolean(request)} onOpenChange={handleOpenChange}>
-      <SheetContent side="right" className="w-full overflow-y-auto p-0 sm:max-w-[440px]">
+    <Dialog open={Boolean(request)} onOpenChange={handleOpenChange}>
+      <DialogContent className={`payroll-request-detail ${requestType === 'Advance' ? 'payroll-request-detail-advance' : ''}`}>
         {request && (
           <>
-            <SheetHeader className="border-b border-border px-4 py-4 text-left">
-              <div className="flex items-start justify-between gap-3 pr-8">
-                <div>
-                  <SheetTitle className="text-base font-semibold">{requestType} Request Detail</SheetTitle>
-                  <SheetDescription className="mt-1 text-[11px] font-semibold text-foreground">
-                    {getPayrollRequestReference(request, requestType)}
-                  </SheetDescription>
+            <DialogHeader className="payroll-request-detail-header">
+              <div className="payroll-request-detail-heading">
+                <span className="payroll-request-detail-heading-icon"><ShieldCheck size={20} aria-hidden="true" /></span>
+                <div className="min-w-0">
+                  <DialogTitle className="payroll-request-detail-title">{requestType} Request Detail</DialogTitle>
+                  <DialogDescription className="payroll-request-detail-reference">{getPayrollRequestReference(request, requestType)}</DialogDescription>
                 </div>
-                <StatusBadge value={request.status || '—'} />
+                <RequestStatusBadge value={request.status} />
               </div>
-            </SheetHeader>
+            </DialogHeader>
 
-            <div className="space-y-3 p-4">
-              <Card className="shadow-none">
-                <CardHeader className="border-b border-border px-3 py-2.5">
-                  <CardTitle className="text-[11px] font-semibold">Request Summary</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2 px-3 py-3">
+            <div className="payroll-request-detail-body">
+              <RequestDetailSection number="1" title="Employee Submitted Request" tone="blue" action={<Badge variant="outline" className="payroll-request-readonly"><LockKeyhole size={11} aria-hidden="true" /> Read Only</Badge>}>
+                <div className="payroll-request-facts">
                   {[
-                    ['Request Month', formatMonth(request.requestMonth)],
-                    ['Requested Amount', currency(request.requestedAmount)],
-                    ['Submitted On', formatDateTime(request.createdAt)],
-                    ['Last Updated', formatDateTime(request.updatedAt)],
-                    ['Attachments', `${request.attachments?.length || 0}`],
-                  ].map(([label, value]) => (
-                    <div key={label} className="grid grid-cols-[104px_8px_minmax(0,1fr)] gap-1 text-[10px]">
-                      <span className="text-muted-foreground">{label}</span>
-                      <span className="text-muted-foreground">:</span>
-                      <span className="font-medium text-foreground">{value}</span>
+                    ['Request Month', formatMonth(request.requestMonth), CalendarDays],
+                    ['Requested Amount', currency(request.requestedAmount), IndianRupee],
+                    ['Submitted On', formatDateTime(request.createdAt), Clock3],
+                  ].map(([label, value, Icon]) => (
+                    <div key={label} className="payroll-request-fact">
+                      <p><Icon size={14} aria-hidden="true" />{label}</p>
+                      <strong>{value}</strong>
                     </div>
                   ))}
-                  <div className="border-t border-border pt-2 text-[10px]">
-                    <p className="text-muted-foreground">Reason</p>
-                    <p className="mt-1 whitespace-pre-wrap leading-4 text-foreground">{request.reason || '—'}</p>
+                </div>
+                <div className="payroll-request-notes">
+                  <div>
+                    <p className="payroll-request-field-label">Reason for {requestType}</p>
+                    <p className="payroll-request-readonly-field payroll-request-field-blue">{request.reason || '?'}</p>
                   </div>
-                  {request.supportingNote && (
-                    <div className="text-[10px]">
-                      <p className="text-muted-foreground">Supporting Note</p>
-                      <p className="mt-1 whitespace-pre-wrap leading-4 text-foreground">{request.supportingNote}</p>
-                    </div>
-                  )}
-                  {request.attachments?.length > 0 && (
-                    <div className="border-t border-border pt-2 text-[10px]">
-                      <p className="mb-1.5 text-muted-foreground">Attachments</p>
-                      <PayrollAttachmentList attachments={request.attachments} />
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+                  <div>
+                    <p className="payroll-request-field-label">Supporting Note</p>
+                    <p className="payroll-request-readonly-field payroll-request-field-violet">{request.supportingNote || '?'}</p>
+                  </div>
+                </div>
+                <div className="payroll-request-detail-attachments">
+                  <p className="payroll-request-field-label"><Paperclip size={14} aria-hidden="true" />Attachments ({request.attachments?.length || 0})</p>
+                  {request.attachments?.length > 0 ? <PayrollAttachmentList attachments={request.attachments} /> : <p className="payroll-request-empty">No attachments provided.</p>}
+                </div>
+                <p className="payroll-request-updated">Last updated {formatDateTime(request.updatedAt)}</p>
+              </RequestDetailSection>
 
-              <Card className="shadow-none">
-                <CardHeader className="border-b border-border px-3 py-2.5">
-                  <CardTitle className="text-[11px] font-semibold">Review &amp; Decision</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2 px-3 py-3">
-                  {[
-                    ['Finance Recommendation', request.financeReview?.recommendation || 'Pending'],
-                    ['Recommended Amount', currency(request.financeReview?.recommendedAmount)],
-                    ['Finance Note', request.financeReview?.note || '—'],
-                    ['Admin Decision', request.adminDecision?.decision || 'Pending'],
-                    ['Approved Amount', currency(request.adminDecision?.approvedAmount)],
-                    ['Admin Note', request.adminDecision?.note || '—'],
-                  ].map(([label, value]) => (
-                    <div key={label} className="grid grid-cols-[122px_8px_minmax(0,1fr)] gap-1 text-[10px]">
-                      <span className="text-muted-foreground">{label}</span>
-                      <span className="text-muted-foreground">:</span>
-                      <span className="break-words font-medium text-foreground">{value}</span>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
+              <RequestDetailSection number="2" title="Finance Recommendation" tone="green" action={<FinanceRecommendation review={request.financeReview} />}>
+                <div className="payroll-request-decision-grid">
+                  <div>
+                    <p className="payroll-request-field-label">Finance Recommended Amount</p>
+                    <p className="payroll-request-readonly-field">{currency(request.financeReview?.recommendedAmount)}</p>
+                  </div>
+                  <div>
+                    <p className="payroll-request-field-label">Recommendation</p>
+                    <p className="payroll-request-readonly-field">{request.financeReview?.recommendation || 'Pending'}</p>
+                  </div>
+                  <div className="payroll-request-full-field">
+                    <p className="payroll-request-field-label">Finance Review Note</p>
+                    <p className="payroll-request-readonly-field">{request.financeReview?.note || '?'}</p>
+                  </div>
+                </div>
+              </RequestDetailSection>
+
+              <RequestDetailSection number="3" title="Admin Decision" tone="violet" action={<RequestStatusBadge value={request.adminDecision?.decision || 'Pending'} />}>
+                <div className="payroll-request-decision-grid">
+                  <div>
+                    <p className="payroll-request-field-label">Decision</p>
+                    <p className="payroll-request-readonly-field">{request.adminDecision?.decision || 'Pending'}</p>
+                  </div>
+                  <div>
+                    <p className="payroll-request-field-label">Approved Amount</p>
+                    <p className="payroll-request-readonly-field">{currency(request.adminDecision?.approvedAmount)}</p>
+                  </div>
+                  <div className="payroll-request-full-field">
+                    <p className="payroll-request-field-label">Admin Note</p>
+                    <p className="payroll-request-readonly-field">{request.adminDecision?.note || '?'}</p>
+                  </div>
+                </div>
+              </RequestDetailSection>
 
               {clarificationHistory.length > 0 && (
-                <Card className="shadow-none">
-                  <CardHeader className="border-b border-border px-3 py-2.5">
-                    <CardTitle className="text-[11px] font-semibold">Finance Clarifications</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3 px-3 py-3">
+                <RequestDetailSection number="4" title="Finance Clarifications" tone="blue">
                     {clarificationHistory.map((clarification) => (
                       <div key={clarification._id} className="rounded-md border border-border bg-muted/20 p-2.5 text-[10px]">
                         <div className="flex items-center justify-between gap-2">
@@ -1362,12 +1397,11 @@ function PayrollRequestDetailSheet({
                         )}
                       </div>
                     ))}
-                  </CardContent>
-                </Card>
+                </RequestDetailSection>
               )}
 
               {request.status === requestStatus.CLARIFICATION_REQUESTED && openClarification && (
-                <form onSubmit={handleRespond} className="rounded-md border border-emerald-200 bg-emerald-50/40 p-3 dark:border-emerald-400/25 dark:bg-emerald-400/5">
+                <form onSubmit={handleRespond} className="payroll-request-response-form">
                   <Label htmlFor={`${requestKey}-clarification-response`} className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                     Respond to Finance
                   </Label>
@@ -1434,14 +1468,17 @@ function PayrollRequestDetailSheet({
                 </Button>
               )}
             </div>
+            <DialogFooter className="payroll-request-detail-footer">
+              <Button type="button" variant="outline" size="sm" onClick={() => handleOpenChange(false)} disabled={isDeleting || isResponding}>Close</Button>
+            </DialogFooter>
           </>
         )}
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }
 
-function AdvanceDeductionTab({ filters, onFilterChange, payrollSalary }) {
+function AdvanceDeductionTab({ filters, payrollSalary }) {
   const queryClient = useQueryClient();
   const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState(null);
@@ -1508,25 +1545,15 @@ function AdvanceDeductionTab({ filters, onFilterChange, payrollSalary }) {
   const total = Number(pagination.total) || advanceRequests.length;
   const limit = Number(pagination.limit) || 20;
   const currentPage = Number(pagination.page) || page;
-  const firstResult = total ? ((currentPage - 1) * limit) + 1 : 0;
-  const lastResult = total ? Math.min(currentPage * limit, total) : 0;
 
-  const handleFilterChange = (updater) => {
+  useEffect(() => {
     setPage(1);
-    onFilterChange(updater);
-  };
+  }, [selectedMonth]);
 
   return (
-    <Card className="payroll-panel">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-border px-4 py-3">
-        <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-blue-500/10 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300">
-            <BadgeIndianRupee className="h-4 w-4" aria-hidden="true" />
-          </span>
-          Advance &amp; Deduction
-        </CardTitle>
-        <div className="flex flex-wrap items-center gap-2">
-          <MonthFilterControl filters={filters} onFilterChange={handleFilterChange} />
+    <section className="payroll-tab-section">
+      <div className="payroll-tab-toolbar">
+        <div className="payroll-tab-actions">
           <Button variant="outline" size="sm" className="h-8 gap-2 px-3 text-xs font-medium">
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             Download
@@ -1541,15 +1568,15 @@ function AdvanceDeductionTab({ filters, onFilterChange, payrollSalary }) {
             Request Advance
           </Button>
         </div>
-      </CardHeader>
+      </div>
 
-      <CardContent className="p-4">
-        <div className="overflow-hidden rounded-md border border-border">
-          <Table>
+      <div className="payroll-tab-body">
+        <div className="payroll-table-frame">
+          <Table className="payroll-advance-table">
             <TableHeader>
               <TableRow className="bg-muted/45 hover:bg-muted/45">
-                {['Category', 'Name', 'Type', 'Amount', 'Effective From', 'Included in Salary', 'Status', 'Action'].map((heading) => (
-                  <TableHead key={heading} className="h-9 whitespace-nowrap px-3 text-[10px]">
+                {['Advance Name', 'Category', 'Requested Amount', 'Included in Salary', 'Finance Recommendation', 'Approved Date', 'Approved Amount', 'Status', 'Action'].map((heading) => (
+                  <TableHead key={heading} scope="col">
                     {heading}
                   </TableHead>
                 ))}
@@ -1558,7 +1585,7 @@ function AdvanceDeductionTab({ filters, onFilterChange, payrollSalary }) {
             <TableBody>
               {advanceRequestsQuery.isPending && (
                 <TableRow>
-                  <TableCell colSpan={8} className="h-20 text-center text-xs text-muted-foreground">
+                  <TableCell colSpan={9} className="h-20 text-center text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin" /> Loading advance requests...
                     </span>
@@ -1567,91 +1594,53 @@ function AdvanceDeductionTab({ filters, onFilterChange, payrollSalary }) {
               )}
               {advanceRequestsQuery.isError && (
                 <TableRow>
-                  <TableCell colSpan={8} className="h-20 text-center text-xs text-red-600 dark:text-red-300">
+                  <TableCell colSpan={9} className="h-20 text-center text-xs text-red-600 dark:text-red-300">
                     {getApiErrorMessage(advanceRequestsQuery.error, 'Unable to load advance requests')}
                   </TableCell>
                 </TableRow>
               )}
               {!advanceRequestsQuery.isPending && !advanceRequestsQuery.isError && !advanceRequests.length && (
-                <EmptyTableRow colSpan={8} />
+                <EmptyTableRow colSpan={9} />
               )}
               {advanceRequests.map((request) => (
                 <TableRow key={request._id} className="hover:bg-muted/25">
-                  <TableCell className="whitespace-nowrap px-3 py-3 text-xs">
-                    <Badge variant="outline" className="border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[9px] font-medium text-blue-700 dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-300">
-                      Advance
-                    </Badge>
+                  <TableCell className="payroll-request-name" title={request.reason || undefined}>
+                    <span>{request.reason || getPayrollRequestReference(request, 'Advance')}</span>
                   </TableCell>
-                  <TableCell className="max-w-[220px] px-3 py-3 text-xs font-semibold" title={request.reason || undefined}>
-                    <span className="block truncate">{request.reason || getPayrollRequestReference(request)}</span>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap px-3 py-3 text-xs">Employee Request</TableCell>
-                  <TableCell className="whitespace-nowrap px-3 py-3 text-xs font-semibold">{currency(request.requestedAmount)}</TableCell>
-                  <TableCell className="whitespace-nowrap px-3 py-3 text-xs">{formatMonth(request.requestMonth)}</TableCell>
-                  <TableCell className="whitespace-nowrap px-3 py-3 text-xs">—</TableCell>
+                  <TableCell><Badge variant="outline" className="payroll-request-status payroll-status-green">Advance</Badge></TableCell>
+                  <TableCell className="payroll-money-cell">{currency(request.requestedAmount)}</TableCell>
+                  <TableCell>{formatMonth(request.requestMonth)}</TableCell>
+                  <TableCell><FinanceRecommendation review={request.financeReview} showAmount /></TableCell>
+                  <TableCell>{formatQueryDate(request.adminDecision?.decidedAt)}</TableCell>
+                  <TableCell className="payroll-money-cell">{currency(request.adminDecision?.approvedAmount)}</TableCell>
+                  <TableCell><RequestStatusBadge value={request.status} /></TableCell>
                   <TableCell className="whitespace-nowrap px-3 py-3 text-xs">
-                    <StatusBadge value={request.status || '—'} />
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap px-3 py-3 text-xs">
-                    <button
+                    <Button variant="outline" size="sm"
                       type="button"
-                      className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+                      className="payroll-table-view"
                       onClick={() => setSelectedRequest(request)}
                     >
-                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                       View
-                    </button>
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-          {Number(pagination.totalPages) > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-3 py-2">
-              <p className="text-[10px] text-muted-foreground">
-                Showing {firstResult} to {lastResult} of {total} requests
-              </p>
-              <div className="flex items-center gap-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="h-7 w-7"
-                  aria-label="Previous page"
-                  onClick={() => setPage((current) => Math.max(current - 1, 1))}
-                  disabled={page <= 1 || advanceRequestsQuery.isFetching}
-                >
-                  <ChevronLeft className="h-3 w-3" />
-                </Button>
-                <Button type="button" size="icon" className="h-7 w-7 text-[10px]" disabled>
-                  {currentPage}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="h-7 w-7"
-                  aria-label="Next page"
-                  onClick={() => setPage((current) => Math.min(current + 1, totalPages))}
-                  disabled={page >= totalPages || advanceRequestsQuery.isFetching}
-                >
-                  <ChevronRight className="h-3 w-3" />
-                </Button>
-              </div>
-            </div>
-          )}
+          <TablePagination
+            pagination={{ page: currentPage, limit, total, totalPages }}
+            itemLabel="requests"
+            disabled={advanceRequestsQuery.isFetching || advanceRequestsQuery.isError}
+            onPageChange={setPage}
+          />
         </div>
 
-        <div className="mt-3 flex items-center justify-center gap-16 rounded-md border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-sm font-medium text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300">
+        <div className="payroll-included-total">
           <span>Total Advance &amp; Deduction Included</span>
           <strong className="text-lg font-semibold">{currency(payrollSalary?.salaryBreakdown?.deductions?.advanceDeduction)}</strong>
         </div>
 
-        <div className="mt-3 flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50/70 px-3 py-2.5 text-[11px] text-blue-700 dark:border-blue-400/25 dark:bg-blue-400/10 dark:text-blue-300">
-          <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Approved requests are shown as approved only; payment and salary recovery are tracked separately when available.
-        </div>
-      </CardContent>
+      </div>
       <PayrollRequestDialog
         open={isRequestDialogOpen}
         onOpenChange={setIsRequestDialogOpen}
@@ -1663,7 +1652,7 @@ function AdvanceDeductionTab({ filters, onFilterChange, payrollSalary }) {
         validationSchema={advanceRequestSchema}
         isSubmitting={createAdvanceMutation.isPending}
       />
-      <PayrollRequestDetailSheet
+      <PayrollRequestDetailDialog
         request={selectedRequest}
         onOpenChange={(open) => !open && setSelectedRequest(null)}
         onDelete={setRequestToDelete}
@@ -1678,7 +1667,7 @@ function AdvanceDeductionTab({ filters, onFilterChange, payrollSalary }) {
         onConfirm={() => deleteAdvanceMutation.mutate(requestToDelete?._id)}
         isPending={deleteAdvanceMutation.isPending}
       />
-    </Card>
+    </section>
   );
 }
 
@@ -1893,10 +1882,10 @@ function LoanTab() {
   ];
 
   return (
-    <div className="space-y-3">
+    <div className="payroll-loan-tab">
       <div className="grid gap-3 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <Card className="payroll-panel">
-          <CardHeader className="flex flex-row items-center gap-2 space-y-0 border-b border-border px-4 py-3">
+          <CardHeader className="payroll-panel-header payroll-header-violet">
             <CardTitle className="text-sm font-semibold">Loan &amp; Recovery</CardTitle>
             <StatusBadge value={activeLoan?.status || '—'} />
           </CardHeader>
@@ -1929,7 +1918,7 @@ function LoanTab() {
         </Card>
 
         <Card className="payroll-panel">
-          <CardHeader className="border-b border-border px-4 py-3">
+          <CardHeader className="payroll-panel-header payroll-header-emerald">
             <CardTitle className="text-sm font-semibold">Recovery Progress</CardTitle>
           </CardHeader>
           <CardContent className="p-4">
@@ -1976,8 +1965,8 @@ function LoanTab() {
                 <span className="text-emerald-600 dark:text-emerald-400">Recovered {currency(activeLoan?.recoveredAmount)}</span>
                 <span className="text-orange-600 dark:text-orange-400">Outstanding {currency(activeLoan?.outstandingBalance)}</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-orange-200 dark:bg-orange-400/25">
-                <div className="h-full rounded-full bg-emerald-500" style={{ width: `${percentage}%` }} />
+              <div className="payroll-recovery-track">
+                <div className="payroll-recovery-fill" style={{ width: `${percentage}%` }} />
               </div>
               <p className="mt-1 text-center text-[9px] font-semibold text-foreground">{percentage.toFixed(2)}% recovered</p>
             </div>
@@ -1994,11 +1983,11 @@ function LoanTab() {
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <Table className="min-w-[1020px]">
+            <Table className="payroll-loan-table">
               <TableHeader>
                 <TableRow className="bg-muted/45 hover:bg-muted/45">
                   {['Recovery ID', 'Title', 'Principal Amount', 'Issue Period', 'Status', 'Outstanding Balance', 'Recovery Percentage', 'Created By', 'Action'].map((heading) => (
-                    <TableHead key={heading} className="h-8 whitespace-nowrap px-4 text-[9px]">{heading}</TableHead>
+                    <TableHead key={heading} scope="col">{heading}</TableHead>
                   ))}
                 </TableRow>
               </TableHeader>
@@ -2021,14 +2010,14 @@ function LoanTab() {
                     <TableCell className="whitespace-nowrap px-4 py-2 text-[10px] font-medium">{Number(loan.recoveryPercentage || 0).toFixed(2)}%</TableCell>
                     <TableCell className="whitespace-nowrap px-4 py-2 text-[10px] font-medium">{loan.createdBy?.name || '—'}</TableCell>
                     <TableCell className="whitespace-nowrap px-4 py-2 text-[10px]">
-                      <button
+                      <Button variant="outline" size="sm"
                         type="button"
-                        className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                        className="payroll-table-view"
                         onClick={() => setSelectedLoanId(loan.recoveryId || loan._id)}
                       >
                         <Eye className="h-3 w-3" aria-hidden="true" />
                         View
-                      </button>
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -2055,104 +2044,97 @@ function LoanTab() {
         onOpenChange={(open) => !open && setSelectedLoanId(null)}
       />
 
-      <p className="flex items-center justify-center gap-2 text-[9px] text-muted-foreground">
-        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-        All payroll data is confidential and visible only to you.
-      </p>
     </div>
   );
 }
 
-function ReimbursementsTab() {
-  const blueBadge = 'border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[9px] font-medium text-blue-700 dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-300';
-  const greenBadge = 'border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-medium text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300';
-
+function ReimbursementsTab({ period }) {
+  const [page, setPage] = useState(1);
+  const [selectedExpense, setSelectedExpense] = useState(null);
+  const employeeQuery = useCurrentEmployee();
+  const expensesQuery = useQuery({
+    queryKey: ['employee-payroll-reimbursements', period, page],
+    queryFn: async ({ signal }) => {
+      const response = await EmployeeV2Service.getEmployeeExpenses({
+        monthPeriod: period, pagination: page, limit: 25,
+        paymentSource: 'Paid Personally', status: 'approved', signal,
+      });
+      return normalizeExpenseResponse(response.data?.data);
+    },
+  });
+  const expenseId = selectedExpense?.expenseId || selectedExpense?._id;
+  const detailQuery = useQuery({
+    queryKey: ['employee-expense-detail', expenseId],
+    enabled: Boolean(expenseId),
+    queryFn: async ({ signal }) => {
+      const response = await EmployeeV2Service.getEmployeeExpenseDetail({ expenseId, signal });
+      return response.data?.data?.expense;
+    },
+  });
+  const expenses = expensesQuery.data?.expenses || [];
+  const pagination = expensesQuery.data?.pagination || { page, limit: 25, total: 0 };
   return (
-    <Card className="payroll-panel">
-      <CardHeader className="border-b border-border px-4 py-3">
-        <CardTitle className="text-base font-semibold">Reimbursements</CardTitle>
-        <p className="text-[11px] text-muted-foreground">View approved expense claims and their payment details.</p>
-      </CardHeader>
-      <CardContent className="p-4">
-        <div className="overflow-hidden rounded-md border border-border">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/45 hover:bg-muted/45">
-                {['Expense / Claim', 'Category', 'Expense For', 'Event / Client', 'Expense Date', 'Expense Amount', 'Approved Amount', 'Settlement Mode', 'Payment Month', 'Status', 'Action'].map((heading) => (
-                  <TableHead key={heading} className="h-9 whitespace-nowrap px-3 text-[9px]">
-                    {heading}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {!reimbursementRows.length && <EmptyTableRow colSpan={11} />}
-              {reimbursementRows.map((row) => {
-                const settlementIncluded = row[7] === 'Included in Salary';
-                const statusIncluded = row[9] === 'Included';
-                return (
-                  <TableRow key={row[0]} className="hover:bg-muted/25">
-                    {row.slice(0, 7).map((cell, index) => (
-                      <TableCell
-                        key={`${row[0]}-${index}`}
-                        className={`whitespace-nowrap px-3 py-2.5 text-[10px] ${index === 0 || index === 5 || index === 6 ? 'font-semibold' : 'font-medium'}`}
-                      >
-                        {cell}
-                      </TableCell>
-                    ))}
-                    <TableCell className="whitespace-nowrap px-3 py-2.5">
-                      <Badge variant="outline" className={settlementIncluded ? greenBadge : blueBadge}>
-                        {row[7]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap px-3 py-2.5 text-[10px] font-medium">{row[8]}</TableCell>
-                    <TableCell className="whitespace-nowrap px-3 py-2.5">
-                      <Badge variant="outline" className={statusIncluded ? greenBadge : blueBadge}>
-                        {row[9]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap px-3 py-2.5 text-[10px]">
-                      <button type="button" className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline">
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                        View
-                      </button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-
-        <div className="mt-4 grid overflow-hidden rounded-lg border border-emerald-200 bg-emerald-50/35 dark:border-emerald-400/25 dark:bg-emerald-400/5 sm:grid-cols-3">
-          <div className="flex items-center gap-4 px-6 py-4">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
-              <WalletCards className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-xs font-medium text-foreground">Total Approved Reimbursement</p>
-              <p className="mt-1 text-xl font-semibold text-foreground">—</p>
-            </div>
-          </div>
-          <div className="border-t border-border px-6 py-4 sm:border-l sm:border-t-0">
-            <p className="text-xs font-medium text-foreground">Included in Salary</p>
-            <p className="mt-1 text-xl font-semibold text-emerald-600 dark:text-emerald-400">—</p>
-          </div>
-          <div className="border-t border-border px-6 py-4 sm:border-l sm:border-t-0">
-            <p className="text-xs font-medium text-foreground">Paid Separately</p>
-            <p className="mt-1 text-xl font-semibold text-blue-600 dark:text-blue-400">—</p>
-          </div>
-        </div>
-
-        <div className="mt-3 flex items-start gap-3 rounded-md border border-blue-200 bg-blue-50/70 px-4 py-3 text-[11px] leading-5 text-blue-700 dark:border-blue-400/25 dark:bg-blue-400/10 dark:text-blue-300">
-          <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-          <div>
-            <p>Expense claims are submitted from <span className="font-semibold">My Expenses</span> and appear here after Finance approval.</p>
-            <p>Event or client-related expenses are shown under ‘Expense For’ and ‘Event / Client’.</p>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    <section className="payroll-tab-section payroll-reimbursements-section">
+      <div className="payroll-table-frame">
+        <Table className="payroll-reimbursements-table">
+          <colgroup>
+            <col className="payroll-reimbursement-employee-col" />
+            <col className="payroll-reimbursement-name-col" />
+            <col className="payroll-reimbursement-linked-col" />
+            <col /><col /><col /><col />
+            <col className="payroll-reimbursement-action-col" />
+          </colgroup>
+          <TableHeader>
+            <TableRow>
+              {['Employee', 'Expense Name', 'Linked To', 'Payment Source', 'Expense Amount', 'Approved Amount', 'Status', 'Action'].map((heading) => (
+                <TableHead key={heading} scope="col">{heading}</TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {expensesQuery.isPending ? (
+              <TableRow><TableCell colSpan={8} className="payroll-reimbursement-message">Loading reimbursements...</TableCell></TableRow>
+            ) : expensesQuery.isError ? (
+              <TableRow><TableCell colSpan={8} className="payroll-reimbursement-message">
+                <p role="alert">{getApiErrorMessage(expensesQuery.error, 'Unable to load reimbursements.')}</p>
+                <Button variant="outline" size="sm" onClick={() => expensesQuery.refetch()}>Try Again</Button>
+              </TableCell></TableRow>
+            ) : !expenses.length ? (
+              <TableRow><TableCell colSpan={8} className="payroll-reimbursement-message">No approved personal reimbursements found.</TableCell></TableRow>
+            ) : expenses.map((expense) => {
+              const employee = expense.employee && typeof expense.employee === 'object' ? expense.employee : employeeQuery.data || {};
+              const name = employee.name || employee.fullName || 'Employee';
+              const profileImage = typeof employee.profileImage === 'string' ? employee.profileImage : employee.profileImage?.smallUrl || employee.profileImage?.url;
+              return (
+                <TableRow key={expense._id || expense.expenseId}>
+                  <TableCell>
+                    <div className="payroll-reimbursement-employee">
+                      <Avatar className="payroll-reimbursement-avatar">
+                        <AvatarImage src={profileImage} alt={name} />
+                        <AvatarFallback>{getInitials(name)}</AvatarFallback>
+                      </Avatar>
+                      <span title={name}>{name}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <p className="payroll-reimbursement-name" title={expense.expenseName}>{expense.expenseName || '?'}</p>
+                    <p className="payroll-reimbursement-reference">{expense.expenseId || '?'}</p>
+                  </TableCell>
+                  <TableCell><LinkedToDisplay value={expense.linkedTo} /></TableCell>
+                  <TableCell>{expense.paymentSource || '?'}</TableCell>
+                  <TableCell className="payroll-money-cell">{currency(expense.expenseAmount)}</TableCell>
+                  <TableCell className="payroll-money-cell">{currency(expense.approvedAmount)}</TableCell>
+                  <TableCell><Badge variant="outline" className="payroll-request-status payroll-status-green">{expense.status}</Badge></TableCell>
+                  <TableCell><Button type="button" variant="outline" size="sm" className="payroll-table-view" disabled={!expense.expenseId && !expense._id} onClick={() => setSelectedExpense(expense)}>View</Button></TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+        <TablePagination pagination={pagination} rowCount={expenses.length} itemLabel="reimbursements" disabled={expensesQuery.isFetching || expensesQuery.isError} onPageChange={setPage} />
+      </div>
+      <ExpenseDetailDialog expense={detailQuery.data || selectedExpense} employee={employeeQuery.data} loading={detailQuery.isFetching} error={detailQuery.error} onOpenChange={(open) => !open && setSelectedExpense(null)} />
+    </section>
   );
 }
 
@@ -2764,36 +2746,20 @@ function SalaryQueriesTab({ filters, onFilterChange, payrollSalary }) {
     onFilterChange({ year, month: monthNumber });
   };
 
-  const handleFilterChange = (updater) => {
+  useEffect(() => {
     setPage(1);
-    onFilterChange(updater);
-  };
+  }, [selectedMonth]);
 
   return (
-    <div className="grid gap-3 xl:grid-cols-[minmax(0,3fr)_minmax(260px,1fr)]">
-      <Card className="payroll-panel">
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-border px-4 py-3">
-          <div className="flex items-start gap-2.5">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-blue-500/10 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300">
-              <CircleHelp className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div>
-              <CardTitle className="text-sm font-semibold">Salary Queries</CardTitle>
-              <p className="mt-0.5 text-[10px] text-muted-foreground">
-                Raise and track queries related to your salary and payroll.
-              </p>
-            </div>
-          </div>
-          <MonthFilterControl filters={filters} onFilterChange={handleFilterChange} />
-        </CardHeader>
-
+    <div className="payroll-queries-layout">
+      <Card className="payroll-panel payroll-queries-panel">
         <CardContent className="p-3">
           <div className="overflow-x-auto rounded-md border border-border">
-            <Table className="min-w-[820px]">
+            <Table className="payroll-queries-table">
               <TableHeader>
                 <TableRow className="bg-muted/45 hover:bg-muted/45">
                   {['Query Type', 'Subject', 'Payroll Month', 'Raised On', 'Last Updated', 'Status', 'Action'].map((heading) => (
-                    <TableHead key={heading} className="h-8 whitespace-nowrap px-3 text-[10px] font-medium">
+                    <TableHead key={heading} scope="col">
                       {heading}
                     </TableHead>
                   ))}
@@ -2837,14 +2803,14 @@ function SalaryQueriesTab({ filters, onFilterChange, payrollSalary }) {
                       <StatusBadge value={query.status} />
                     </TableCell>
                     <TableCell className="whitespace-nowrap px-3 py-2.5">
-                      <button
+                      <Button variant="outline" size="sm"
                         type="button"
-                        className="inline-flex items-center gap-1 text-[10px] font-medium text-primary hover:underline"
+                        className="payroll-table-view"
                         onClick={() => setSelectedQuery(query)}
                       >
                         <Eye className="h-3 w-3" aria-hidden="true" />
                         View
-                      </button>
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -2888,7 +2854,7 @@ function SalaryQueriesTab({ filters, onFilterChange, payrollSalary }) {
         </CardContent>
       </Card>
 
-      <aside className="space-y-3">
+      <aside className="payroll-query-help">
         <Card className="payroll-panel">
           <CardContent className="p-4">
             <div className="flex items-start justify-between gap-3">
@@ -2982,18 +2948,10 @@ export default function PayrollSalaryPage() {
     else nextSearchParams.set('tab', tab);
     setSearchParams(nextSearchParams, { replace: true });
   };
-  const [monthFilters, setMonthFilters] = useState(() => {
-    const dateParts = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Asia/Kolkata',
-      year: 'numeric',
-      month: 'numeric',
-    }).formatToParts(new Date());
-
-    return {
-      year: Number(dateParts.find(({ type }) => type === 'year')?.value),
-      month: Number(dateParts.find(({ type }) => type === 'month')?.value),
-    };
-  });
+  const [monthFilters, setMonthFilters] = useState(getStoredPayrollMonth);
+  useEffect(() => {
+    storePayrollMonth(monthFilters);
+  }, [monthFilters]);
   const selectedMonth = `${monthFilters.year}-${String(monthFilters.month).padStart(2, '0')}`;
   const payrollSalaryQuery = useQuery({
     queryKey: ['employee-payroll-salary', selectedMonth],
@@ -3010,6 +2968,7 @@ export default function PayrollSalaryPage() {
     const salaryBasis = summary?.salaryBasis;
 
     return [
+      ['Attendance Status', summary?.attendanceStatus || '—', 'Attendance', CalendarCheck2, 'emerald'],
       [
         'Salary Basis',
         salaryBasisLabels[salaryBasis] || salaryBasis || '—',
@@ -3017,18 +2976,17 @@ export default function PayrollSalaryPage() {
         WalletCards,
         'blue',
       ],
-      ['Attendance Status', summary?.attendanceStatus || '—', 'Attendance', ShieldCheck, 'emerald'],
-      ['Gross Earnings', currency(summary?.grossEarnings), 'This Month', BadgeIndianRupee, 'blue'],
-      ['Total Deductions', currency(summary?.totalDeductions), 'This Month', ReceiptIndianRupee, 'orange'],
+      ['Gross Earnings', currency(summary?.grossEarnings), 'This Month', IndianRupee, 'violet'],
+      ['Total Deductions', currency(summary?.totalDeductions), 'This Month', ArrowDownToLine, 'orange'],
       ['Net Salary', currency(summary?.netSalary), 'This Month', Banknote, 'emerald'],
-      ['Payment Status', summary?.paymentStatus || '—', 'Payment', CircleDollarSign, 'violet'],
+      ['Payment Status', summary?.paymentStatus || '—', 'Payment', BadgeCheck, 'indigo'],
     ];
   }, [payrollSalary]);
 
   return (
     <main className="payroll-page">
       <div className="mx-auto w-full max-w-[1600px] p-4 lg:p-5">
-        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+        <section className="payroll-stat-grid">
           {stats.map((stat) => <StatCard key={stat[0]} data={stat} />)}
         </section>
 
@@ -3039,7 +2997,7 @@ export default function PayrollSalaryPage() {
           className="mt-4"
           ariaLabel="Payroll sections"
           actions={(
-            <MonthFilterControl filters={monthFilters} onFilterChange={setMonthFilters} />
+            <MonthFilterControl className="payroll-month-filter" filters={monthFilters} onFilterChange={setMonthFilters} />
           )}
         >
 
@@ -3058,16 +3016,11 @@ export default function PayrollSalaryPage() {
                 onRetry={() => payrollSalaryQuery.refetch()}
               />
             </div>
-            <p className="mt-5 flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
-              <ShieldCheck size={12} />
-              All payroll data is confidential and visible only to you.
-            </p>
           </TabsContent>
 
           <TabsContent value="allowance" className="mt-4">
             <AllowanceTab
               filters={monthFilters}
-              onFilterChange={setMonthFilters}
               payrollSalary={payrollSalary}
             />
           </TabsContent>
@@ -3075,7 +3028,6 @@ export default function PayrollSalaryPage() {
           <TabsContent value="advance" className="mt-4">
             <AdvanceDeductionTab
               filters={monthFilters}
-              onFilterChange={setMonthFilters}
               payrollSalary={payrollSalary}
             />
           </TabsContent>
@@ -3085,7 +3037,7 @@ export default function PayrollSalaryPage() {
           </TabsContent>
 
           <TabsContent value="reimbursements" className="mt-4">
-            <ReimbursementsTab />
+            <ReimbursementsTab key={selectedMonth} period={selectedMonth} />
           </TabsContent>
 
           <TabsContent value="payment" className="mt-4">

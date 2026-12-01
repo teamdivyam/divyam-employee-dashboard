@@ -11,7 +11,7 @@ import LinkedToDisplay from "./LinkedToDisplay";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@components/components/ui/table";
 import {
   displayText, firstPresent, formatCurrency, formatDate, formatOptionalCurrency, formatTime,
-  getAdvanceId, getErrorMessage,
+  getErrorMessage,
   getRecommendedAmount, hasApprovedAmount,
 } from "./expense.utils";
 
@@ -103,9 +103,7 @@ function ExpenseRow({ activeTab, expense, onView, onEdit, onDelete }) {
       <TableCell className="px-3 py-2">{formatDate(expense.expenseDate)}</TableCell>
       <TableCell className="px-3 py-2">
         <p>{displayText(expense.paymentSource)}</p>
-        {expense.advanceExpense ? (
-          <p className="mt-0.5 text-[11px] text-muted-foreground">{getAdvanceId(expense.advanceExpense)}</p>
-        ) : null}
+
       </TableCell>
       <TableCell className="px-3 py-2 font-medium tabular-nums">{formatCurrency(expense.expenseAmount)}</TableCell>
       {isDraftTab ? (
@@ -175,22 +173,19 @@ function ExpenseRow({ activeTab, expense, onView, onEdit, onDelete }) {
 export function StatusBadge({ status, large = false }) {
   const value = displayText(status);
   const normalized = value.toLowerCase();
-  let className = "border-border bg-muted text-foreground/80";
+  let tone = "neutral";
 
   if (normalized.includes("approved")) {
-    className = "border-[hsl(var(--chart-2)/0.40)] bg-[hsl(var(--chart-2)/0.15)] text-[hsl(var(--chart-2))]";
+    tone = "approved";
+  } else if (normalized.includes("admin") && /pending|review/.test(normalized)) {
+    tone = "admin";
   } else if (normalized.includes("correction") || normalized.includes("reject")) {
-    className = "border-[hsl(var(--chart-4)/0.40)] bg-[hsl(var(--chart-4)/0.15)] text-[hsl(var(--chart-4))]";
-  } else if (normalized.includes("pending") || normalized.includes("review")) {
-    className = "border-[hsl(var(--chart-3)/0.40)] bg-[hsl(var(--chart-3)/0.15)] text-[hsl(var(--chart-3))]";
+    tone = "admin";
+  } else if (/pending|review/.test(normalized)) {
+    tone = "finance";
   } else if (normalized.includes("submitted")) {
-    className = "border-primary/40 bg-primary/15 text-primary";
+    tone = "submitted";
   }
 
-  return (
-    <span className={`inline-flex whitespace-nowrap rounded border px-2 py-0.5 font-medium brightness-90 dark:brightness-110 ${large ? "text-xs" : "text-[11px]"} ${className}`}>
-      {value}
-    </span>
-  );
+  return <span className={`expense-status-badge expense-status-${tone}${large ? " expense-status-large" : ""}`}>{value}</span>;
 }
-

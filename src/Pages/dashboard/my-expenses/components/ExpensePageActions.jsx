@@ -13,15 +13,15 @@ export default function ExpensePageActions({
   onAddExpense,
 }) {
   return (
-      <div className="flex flex-wrap items-center gap-2 p-2">
-        {showMonthFilter && <div className="[&>div>span]:text-[13px]">
+      <div className="expense-page-actions flex flex-wrap items-center gap-2">
+        {showMonthFilter && <div className="expense-month-filter">
           <MonthFilterControl filters={monthFilters} onFilterChange={onMonthChange} />
         </div>}
-        <Button type="button" variant="outline" className="h-8 gap-1.5 px-3 text-[10px]" disabled={downloadDisabled || downloading} onClick={onDownload}>
+        <Button type="button" variant="custom" className="expense-toolbar-button gap-1.5 px-3" disabled={downloadDisabled || downloading} onClick={onDownload}>
           {downloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-          Download Statement
+          Download
         </Button>
-        <Button type="button" variant="custom" className="h-8 gap-1.5 px-3 text-[10px]" onClick={onAddExpense}>
+        <Button type="button" variant="custom" className="expense-toolbar-button gap-1.5 px-3" onClick={onAddExpense}>
           <Plus className="h-3.5 w-3.5" />
           Add Expense
         </Button>

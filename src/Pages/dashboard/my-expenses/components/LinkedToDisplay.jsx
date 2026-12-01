@@ -26,7 +26,7 @@ export default function LinkedToDisplay({ value, centered = false }) {
   return (
     <span className={`flex min-w-0 items-center gap-2 ${centered ? "justify-center text-center" : "text-left"}`}>
       <Avatar className="h-7 w-7 shrink-0">
-        <AvatarImage src={value.profileImage || undefined} alt={name} className="object-cover" />
+        <AvatarImage src={(typeof value.profileImage === "string" ? value.profileImage : value.profileImage?.smallUrl) || undefined} alt={name} className="object-cover" />
         <AvatarFallback className={`text-[10px] font-medium ${labelAvatar?.className || FALLBACK_COLORS[colorIndex]}`}>
           {labelAvatar?.initials || (name ? (initials.length < 2 ? name.slice(0, 2).toUpperCase() : initials.slice(0, 2)) : "—")}
         </AvatarFallback>

@@ -47,19 +47,19 @@ export default function ExpenseFilters({ filters, onChange }) {
           value={filters.search}
           onChange={(event) => onChange("search", event.target.value)}
           placeholder="Search expense, Claim ID, event or client..."
-          className="h-8 pl-8 text-[9px] placeholder:text-[11px]"
+          className="expense-filter-input h-8 pl-8"
           aria-label="Search expenses"
         />
       </div>
       <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-3">
         {selectFilters.map(({ ariaLabel, key, options, allValue, allLabel }) => (
           <Select key={key} value={filters[key]} onValueChange={(value) => onChange(key, value)}>
-            <SelectTrigger className="h-8 w-full text-[10px] sm:w-[175px]" aria-label={ariaLabel}>
+            <SelectTrigger className="expense-filter-select h-8 w-full sm:w-[175px]" aria-label={ariaLabel}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {options.map((option) => (
-                <SelectItem key={option} value={option} className="text-xs">
+                <SelectItem key={option} value={option} className="expense-filter-option">
                   {option === allValue ? allLabel : option}
                 </SelectItem>
               ))}
