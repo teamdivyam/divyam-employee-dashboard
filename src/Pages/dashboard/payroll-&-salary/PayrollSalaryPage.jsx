@@ -203,17 +203,6 @@ const tabs = [
 ];
 const payrollTabValues = new Set(tabs.map(({ value }) => value));
 
-const progress = [
-  ['Attendance Verified', '—', 'idle'],
-  ['Salary Calculated', '—', 'idle'],
-  ['Admin Approval', '—', 'idle'],
-  ['Payment Processing', '—', 'idle'],
-  ['Paid', '—', 'idle'],
-  ['Payslip Generated', '—', 'idle'],
-];
-
-
-
 const formatQueryDate = (value) => {
   if (!value) return '—';
   const date = new Date(value);
@@ -401,7 +390,7 @@ function SalaryBreakdown({ payrollSalary }) {
             ['Salary Basis', salaryBasisLabels[breakdown?.salaryBasis] || breakdown?.salaryBasis || '—'],
             ['Rate Amount', formatRate(breakdown?.rateAmount, breakdown?.salaryBasis)],
             ['Payable Days', breakdown?.payableDays === undefined ? '—' : `${breakdown.payableDays} Days`],
-            ['Payroll Status', <StatusBadge key="status" value={breakdown?.payrollStatus || '—'} />],
+            ['Payroll Status', <StatusBadge key="status" value={payrollSalary?.metricsSummary?.paymentStatus === 'Paid' ? 'Paid' : breakdown?.payrollStatus || '—'} />],
           ].map(([label, value]) => (
             <div key={label}>
               <p className="text-[10px] font-medium text-muted-foreground">{label}</p>
@@ -476,7 +465,33 @@ function AttendanceSnapshot({ payrollSalary }) {
   );
 }
 
-function PayrollProgress() {
+function PayrollProgress({ payrollSalary, isLoading, error }) {
+  const payroll = payrollSalary?.currentPayroll || {};
+  const summary = payrollSalary?.metricsSummary || {};
+  const normalizeStatus = (value) => String(value || '').trim().toUpperCase().replace(/[\s_]+/g, '_');
+  const status = normalizeStatus(payroll.status || payrollSalary?.salaryBreakdown?.payrollStatus);
+  const paymentStatus = normalizeStatus(summary.paymentStatus);
+  const payslipDone = ['PAYSLIP_GENERATED', 'CLOSED'].includes(status);
+  const paid = paymentStatus === 'PAID' || status === 'PAID' || payslipDone;
+  const processing = ['PROCESSING', 'PARTIALLY_PAID'].includes(paymentStatus) || status === 'PAYMENT_PROCESSING' || paid;
+  const adminApproved = ['ADMIN_APPROVED', 'PAYROLL_APPROVED', 'APPROVED'].includes(status) || processing;
+  const financeApproved = ['FINANCE_REVIEWED', 'PENDING_ADMIN_REVIEWED', 'PENDING_ADMIN_APPROVAL'].includes(status) || adminApproved;
+  const attendanceVerified = payroll.attendanceSnapshot?.verified === true || normalizeStatus(summary.attendanceStatus) === 'VERIFIED';
+  const steps = [
+    ['Attendance Verified', attendanceVerified, payroll.attendanceSnapshot?.verifiedAt],
+    ['Finance Approval', financeApproved, null],
+    ['Admin Approval', adminApproved, null],
+    ['Payment Processing', processing, null],
+    ['Paid', paid, paid ? summary.paidOn : null],
+    ['Payslip Generated', payslipDone, null],
+  ];
+  const currentIndex = steps.findIndex(([, done]) => !done);
+  const hasData = Boolean(payrollSalary) && !isLoading && !error;
+  const progress = steps.map(([label, done, date], index) => [
+    label,
+    hasData && done && date ? formatQueryDate(date) : '—',
+    hasData ? (done ? 'done' : index === currentIndex ? 'current' : 'idle') : 'idle',
+  ]);
   return (
     <Card className="payroll-panel">
       <PanelHeader icon={FileClock} title="Payroll Progress" tone="blue" />
@@ -487,23 +502,19 @@ function PayrollProgress() {
               {index < progress.length - 1 && (
                 <span className="absolute left-1/2 top-3 hidden h-px w-full bg-border sm:block" />
               )}
-              <span className={`relative z-10 grid h-7 w-7 place-items-center rounded-full border ${state === 'done'
-                  ? 'border-emerald-500 bg-emerald-500 text-white'
-                  : state === 'current'
-                    ? 'border-border bg-background text-muted-foreground ring-4 ring-muted'
-                    : 'border-border bg-muted text-muted-foreground'
-                }`}>
+              <span className="payroll-progress-marker" data-state={state}>
                 {state === 'done' ? <Check size={13} /> : state === 'current' ? <Clock3 size={12} /> : <Circle size={8} fill="currentColor" />}
               </span>
-              <p className="mt-2 text-[9px] font-medium leading-3 text-foreground">{label}</p>
-              {/* <p className="mt-1 text-[8px] text-muted-foreground">{date}</p> */}
+              <p className="payroll-progress-label">{label}</p>
+              <p className="payroll-progress-date">{date}</p>
             </div>
           ))}
         </div>
-        {/* <div className="mt-5 flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50/70 px-3 py-2 text-[10px] text-blue-700 dark:border-blue-400/25 dark:bg-blue-400/10 dark:text-blue-300">
-          <Info size={13} />
-          Payroll progress information will appear here when available.
-        </div> */}
+        {isLoading || error || !payrollSalary ? (
+          <p className="mt-3 text-center text-xs text-muted-foreground">
+            {isLoading ? 'Loading payroll progress...' : error ? 'Unable to load payroll progress.' : 'No payroll progress available for this month.'}
+          </p>
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -612,9 +623,9 @@ function SalaryHistory({ payrollSalary, isPending, isError, onRetry, isFetching 
     currency(summary?.grossEarnings ?? breakdown?.earnings?.grossEarnings),
     currency(summary?.totalDeductions ?? breakdown?.deductions?.totalDeductions),
     netSalary,
-    netSalary,
-    <StatusBadge key="payment-status" value={summary?.paymentStatus || '—'} />,
-    '—',
+    currency(summary?.paymentStatus === 'Paid' ? (summary?.netSalary ?? breakdown?.netPayableSalary) : 0),
+    <PaymentStatusBadge key="payment-status" value={summary?.paymentStatus} />,
+    formatQueryDate(summary?.paidOn),
     '—',
   ] : null;
 
@@ -1303,7 +1314,11 @@ function PayrollRequestDetailDialog({
                 <span className="payroll-request-detail-heading-icon"><ShieldCheck size={20} aria-hidden="true" /></span>
                 <div className="min-w-0">
                   <DialogTitle className="payroll-request-detail-title">{requestType} Request Detail</DialogTitle>
-                  <DialogDescription className="payroll-request-detail-reference">{getPayrollRequestReference(request, requestType)}</DialogDescription>
+                  {requestType === 'Allowance' ? (
+                    <DialogDescription className="sr-only">Allowance request details and review decisions</DialogDescription>
+                  ) : (
+                    <DialogDescription className="payroll-request-detail-reference">{getPayrollRequestReference(request, requestType)}</DialogDescription>
+                  )}
                 </div>
                 <RequestStatusBadge value={request.status} />
               </div>
@@ -1326,16 +1341,16 @@ function PayrollRequestDetailDialog({
                 <div className="payroll-request-notes">
                   <div>
                     <p className="payroll-request-field-label">Reason for {requestType}</p>
-                    <p className="payroll-request-readonly-field payroll-request-field-blue">{request.reason || '?'}</p>
+                    <p className="payroll-request-readonly-field payroll-request-field-blue">{request.reason || '-'}</p>
                   </div>
                   <div>
                     <p className="payroll-request-field-label">Supporting Note</p>
-                    <p className="payroll-request-readonly-field payroll-request-field-violet">{request.supportingNote || '?'}</p>
+                    <p className="payroll-request-readonly-field payroll-request-field-violet">{request.supportingNote || '-'}</p>
                   </div>
                 </div>
                 <div className="payroll-request-detail-attachments">
                   <p className="payroll-request-field-label"><Paperclip size={14} aria-hidden="true" />Attachments ({request.attachments?.length || 0})</p>
-                  {request.attachments?.length > 0 ? <PayrollAttachmentList attachments={request.attachments} /> : <p className="payroll-request-empty">No attachments provided.</p>}
+                  <div className="payroll-request-attachment-values">{request.attachments?.length > 0 ? <PayrollAttachmentList attachments={request.attachments} /> : <p className="payroll-request-empty">No attachments provided.</p>}</div>
                 </div>
                 <p className="payroll-request-updated">Last updated {formatDateTime(request.updatedAt)}</p>
               </RequestDetailSection>
@@ -1352,7 +1367,7 @@ function PayrollRequestDetailDialog({
                   </div>
                   <div className="payroll-request-full-field">
                     <p className="payroll-request-field-label">Finance Review Note</p>
-                    <p className="payroll-request-readonly-field">{request.financeReview?.note || '?'}</p>
+                    <p className="payroll-request-readonly-field">{request.financeReview?.note || '-'}</p>
                   </div>
                 </div>
               </RequestDetailSection>
@@ -1369,7 +1384,7 @@ function PayrollRequestDetailDialog({
                   </div>
                   <div className="payroll-request-full-field">
                     <p className="payroll-request-field-label">Admin Note</p>
-                    <p className="payroll-request-readonly-field">{request.adminDecision?.note || '?'}</p>
+                    <p className="payroll-request-readonly-field">{request.adminDecision?.note || '-'}</p>
                   </div>
                 </div>
               </RequestDetailSection>
@@ -2117,11 +2132,11 @@ function ReimbursementsTab({ period }) {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <p className="payroll-reimbursement-name" title={expense.expenseName}>{expense.expenseName || '?'}</p>
-                    <p className="payroll-reimbursement-reference">{expense.expenseId || '?'}</p>
+                    <p className="payroll-reimbursement-name" title={expense.expenseName}>{expense.expenseName || '-'}</p>
+                    <p className="payroll-reimbursement-reference">{expense.expenseId || '-'}</p>
                   </TableCell>
                   <TableCell><LinkedToDisplay value={expense.linkedTo} /></TableCell>
-                  <TableCell>{expense.paymentSource || '?'}</TableCell>
+                  <TableCell>{expense.paymentSource || '-'}</TableCell>
                   <TableCell className="payroll-money-cell">{currency(expense.expenseAmount)}</TableCell>
                   <TableCell className="payroll-money-cell">{currency(expense.approvedAmount)}</TableCell>
                   <TableCell><Badge variant="outline" className="payroll-request-status payroll-status-green">{expense.status}</Badge></TableCell>
@@ -3007,7 +3022,7 @@ export default function PayrollSalaryPage() {
               <AttendanceSnapshot payrollSalary={payrollSalary} />
             </div>
             <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(340px,0.85fr)_minmax(0,1.15fr)]">
-              <PayrollProgress />
+              <PayrollProgress payrollSalary={payrollSalary} isLoading={payrollSalaryQuery.isPending} error={payrollSalaryQuery.error} />
               <SalaryHistory
                 payrollSalary={payrollSalary}
                 isPending={payrollSalaryQuery.isPending}

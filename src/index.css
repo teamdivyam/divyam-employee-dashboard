@@ -2,6 +2,37 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer components {
+  .atl-page .atl-month-filter { @apply shrink-0 bg-white text-foreground dark:bg-card; }
+  .atl-correction-header { @apply flex-wrap; }
+  .atl-correction-toolbar { @apply flex flex-wrap items-end gap-2; }
+  .atl-correction-filter { @apply grid min-w-36 gap-1.5 text-xs; }
+}
+
+@layer components {
+  .atl-stat-card-red { @apply border-red-200 bg-red-50 dark:border-red-400/25 dark:bg-red-400/10; }
+  .atl-stat-icon-red { @apply bg-red-100 text-red-700 dark:bg-red-400/20 dark:text-red-300; }
+  .atl-stat-card-neutral { @apply border-border bg-muted/40; }
+  .atl-stat-icon-neutral { @apply bg-muted text-muted-foreground; }
+  .atl-today-grid { @apply grid gap-3 xl:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]; }
+  .atl-overview-panel { @apply min-w-0 overflow-hidden rounded-xl; }
+  .atl-section-header { @apply flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3; }
+  .atl-section-heading { @apply flex items-center gap-2 text-xs font-medium text-foreground; }
+  .atl-section-icon { @apply h-4 w-4 shrink-0 text-orange-500; }
+  .atl-section-header[data-tone="blue"] { @apply border-blue-100/80 bg-blue-50/80 dark:border-blue-900/30 dark:bg-blue-950/20; }
+  .atl-section-header[data-tone="blue"] .atl-section-icon { @apply text-blue-600 dark:text-blue-400; }
+  .atl-section-header[data-tone="amber"] { @apply border-amber-100/80 bg-amber-50/80 dark:border-amber-900/30 dark:bg-amber-950/20; }
+  .atl-section-header[data-tone="amber"] .atl-section-icon { @apply text-amber-600 dark:text-amber-400; }
+  .atl-section-header[data-tone="green"] { @apply border-emerald-100/80 bg-emerald-50/80 dark:border-emerald-900/30 dark:bg-emerald-950/20; }
+  .atl-section-header[data-tone="green"] .atl-section-icon { @apply text-emerald-600 dark:text-emerald-400; }
+  .atl-overview-rows { @apply space-y-3.5 p-4 text-xs; }
+  .atl-overview-row { @apply grid grid-cols-[minmax(100px,0.85fr)_minmax(0,1.15fr)] items-start gap-4; }
+  .atl-overview-value { @apply flex min-w-0 flex-wrap items-center gap-2 break-words font-medium text-foreground; }
+  .atl-health-panel { --atl-health-present: #10b981; --atl-health-absent: #f43f5e; --atl-health-leave: #a855f7; }
+  .atl-health-content { @apply grid grid-cols-[112px_minmax(0,1fr)] items-center gap-3 p-4 text-xs; }
+  .atl-health-empty { @apply h-full w-full text-muted; }
+}
+
 .sidebar-category-heading {
   position: relative;
   height: auto;
@@ -584,7 +615,16 @@ body {
     font-size: 13px !important;
     font-weight: 500 !important;
     box-shadow: none !important;
-    transition: color 150ms ease, border-color 150ms ease;
+    transition: color 150ms ease, border-bottom-color 150ms ease !important;
+  }
+
+  .tab-comp-trigger:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  .tab-comp-trigger:focus-visible {
+    outline: 2px solid hsl(var(--tab-accent));
+    outline-offset: -5px;
   }
 
   .tab-comp-trigger:hover,
@@ -670,6 +710,145 @@ body {
   .employee-task-tabs .tab-comp-trigger {
     font-size: 13px;
     font-weight: 500;
+  }
+
+  .my-tasks-page .admin-task-metric-card {
+    @apply min-h-20 min-w-0 gap-2.5 p-3 shadow-sm;
+  }
+
+  .my-tasks-page .admin-task-metric-card[data-tone="blue"] { @apply border-blue-200 dark:border-blue-400/25; }
+  .my-tasks-page .admin-task-metric-card[data-tone="green"] { @apply border-emerald-200 dark:border-emerald-400/25; }
+  .my-tasks-page .admin-task-metric-card[data-tone="orange"] { @apply border-amber-200 dark:border-amber-400/25; }
+  .my-tasks-page .admin-task-metric-card[data-tone="violet"] { @apply border-violet-200 dark:border-violet-400/25; }
+  .my-tasks-page .admin-task-metric-card[data-tone="red"] { @apply border-red-200 dark:border-red-400/25; }
+
+  .my-tasks-page .task-list-data-table tbody td:first-child {
+    @apply px-3;
+  }
+
+  .employee-task-title-heading {
+    @apply block pl-10 text-left;
+  }
+
+  .employee-task-title-button {
+    @apply flex w-fit items-center gap-2 text-left;
+  }
+
+  .employee-task-title-button > span:first-child {
+    @apply h-8 w-8 shrink-0;
+  }
+
+  .employee-task-title-button > span:first-child svg {
+    @apply h-4 w-4;
+  }
+
+  .employee-task-title-text {
+    @apply block text-xs font-semibold text-foreground;
+  }
+
+  .employee-task-linked-to {
+    font-size: 11px;
+  }
+
+  .my-tasks-page .task-list-data-table :is(thead th, tbody td):nth-child(2) {
+    text-align: center;
+  }
+
+  .my-tasks-page .task-list-data-table tbody td:nth-child(2) > span {
+    font-size: 11px;
+  }
+
+  .my-tasks-page .task-list-data-table :is(thead th, tbody td):nth-last-child(4),
+  .my-tasks-page .task-list-data-table :is(thead th, tbody td):nth-last-child(2) {
+    text-align: center;
+  }
+
+  .my-tasks-page .task-list-data-table tbody td:nth-last-child(4) > button,
+  .my-tasks-page .task-list-data-table :is(thead th, tbody td):nth-last-child(2) > :is(span, div) {
+    margin-inline: auto;
+  }
+
+  .employee-task-assignee-heading {
+    @apply block pl-9 text-left;
+  }
+
+  .employee-task-field-label {
+    display: inline-block;
+    padding-block: 4px 6px;
+  }
+
+  .my-tasks-page .employee-task-progress-track {
+    background-color: color-mix(in srgb, hsl(var(--muted)) 95%, black 5%);
+  }
+
+  .employee-task-assignee > p,
+  .my-tasks-page .task-list-data-table tbody td:nth-last-child(5) p,
+  .my-tasks-page .task-list-data-table tbody td:nth-last-child(4) > :is(span, button),
+  .my-tasks-page .task-list-data-table tbody td:nth-last-child(3) > span {
+    font-size: 11px;
+  }
+
+  .my-tasks-page .task-list-data-table tbody td:nth-last-child(3) > span {
+    width: max-content;
+    min-width: 6rem;
+  }
+
+  .employee-task-action {
+    @apply flex justify-end;
+  }
+
+  .my-tasks-page .employee-task-action-button {
+    @apply h-7 w-7 border-sky-200 bg-transparent p-0 text-sky-600 hover:bg-sky-50 dark:border-sky-900/20 dark:text-sky-300;
+  }
+
+  .my-tasks-page .employee-task-action-button svg {
+    @apply h-3.5 w-3.5;
+  }
+
+  .employee-task-linked-to > p.text-muted-foreground {
+    font-size: 11px;
+  }
+
+  .my-tasks-page .task-list-data-table tbody td {
+    @apply px-3;
+  }
+
+  .my-tasks-page .admin-task-metric-icon {
+    @apply h-10 w-10 rounded-full;
+    background-color: color-mix(in srgb, currentColor 10%, transparent);
+  }
+
+  .my-tasks-page .admin-task-metric-icon svg {
+    @apply h-[18px] w-[18px];
+  }
+
+  .my-tasks-page .admin-task-metric-label {
+    @apply truncate text-[10px] font-medium leading-4;
+  }
+
+  .my-tasks-page .admin-task-metric-value {
+    @apply max-w-full whitespace-normal break-words text-sm font-semibold leading-5 tracking-tight;
+  }
+
+  .my-tasks-page .admin-task-metric-note {
+    @apply mt-1 truncate text-[9px] font-medium leading-3 text-slate-700;
+  }
+
+  .my-tasks-page .employee-task-create-button {
+    height: 2.75rem;
+  }
+
+  .my-tasks-page .task-list-data-table thead {
+    @apply bg-muted/45;
+  }
+
+  .my-tasks-page .task-list-data-table thead tr {
+    @apply border-b border-border;
+  }
+
+  .my-tasks-page .task-list-data-table thead th {
+    @apply h-10 px-3 py-0 align-middle font-semibold text-foreground;
+    font-size: 11px !important;
   }
 
   .profile-detail-card {
@@ -825,27 +1004,27 @@ body {
     @apply grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6;
   }
 
-  .payroll-page .payroll-stat-card {
+  :is(.payroll-page, .atl-page) .payroll-stat-card {
     @apply min-w-0 rounded-xl shadow-sm transition-colors;
   }
 
-  .payroll-page .payroll-stat-card-blue {
+  :is(.payroll-page, .atl-page) .payroll-stat-card-blue {
     @apply border-blue-200 bg-blue-50 dark:border-blue-400/25 dark:bg-blue-400/10;
   }
 
-  .payroll-page .payroll-stat-card-emerald {
+  :is(.payroll-page, .atl-page) .payroll-stat-card-emerald {
     @apply border-emerald-200 bg-emerald-50 dark:border-emerald-400/25 dark:bg-emerald-400/10;
   }
 
-  .payroll-page .payroll-stat-card-orange {
+  :is(.payroll-page, .atl-page) .payroll-stat-card-orange {
     @apply border-amber-200 bg-amber-50 dark:border-amber-400/25 dark:bg-amber-400/10;
   }
 
-  .payroll-page .payroll-stat-card-violet {
+  :is(.payroll-page, .atl-page) .payroll-stat-card-violet {
     @apply border-violet-200 bg-violet-50 dark:border-violet-400/25 dark:bg-violet-400/10;
   }
 
-  .payroll-page .payroll-stat-content {
+  :is(.payroll-page, .atl-page) .payroll-stat-content {
     @apply flex min-h-20 items-center gap-2.5 p-3;
   }
 
@@ -1169,6 +1348,11 @@ body {
 
   .payroll-request-fact strong {
     @apply block break-words text-[11px] font-semibold leading-4;
+  }
+
+  .payroll-request-fact strong,
+  .payroll-request-attachment-values {
+    padding-inline-start: 20px;
   }
 
   .payroll-request-notes,
@@ -3005,3 +3189,21 @@ input[type="number"]::-webkit-outer-spin-button {
 .office-advance-empty { display: flex; min-height: 260px; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 32px 16px; color: hsl(var(--muted-foreground)); font-size: 13px; font-weight: 400; text-align: center; }
 .office-advance-empty-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); }
 .office-advance-empty-icon svg { width: 22px; height: 22px; stroke-width: 1.5; }
+
+@layer components {
+  .payroll-progress-marker {
+    @apply relative z-10 grid h-7 w-7 place-items-center rounded-full border border-border bg-muted text-muted-foreground;
+  }
+  .payroll-progress-marker[data-state="done"] {
+    @apply border-emerald-500 bg-emerald-500 text-white dark:border-emerald-600 dark:bg-emerald-600;
+  }
+  .payroll-progress-marker[data-state="current"] {
+    @apply bg-background ring-4 ring-muted;
+  }
+  .payroll-progress-label {
+    @apply mt-2 text-[9px] font-medium leading-3 text-foreground;
+  }
+  .payroll-progress-date {
+    @apply mt-1 text-[8px] text-muted-foreground;
+  }
+}

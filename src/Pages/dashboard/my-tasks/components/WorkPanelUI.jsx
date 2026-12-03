@@ -81,7 +81,7 @@ export function CategoryBadge({ children }) {
   );
 }
 
-export function MetricCard({ label, value, icon: Icon, tone = "blue" }) {
+export function MetricCard({ label, value, subLabel, showSubLabel = false, icon: Icon, tone = "blue" }) {
   const tones = {
     blue: { backgroundColor: "#E3EEFE", color: "#2463EB" },
     green: { backgroundColor: "#DCF8EB", color: "#047857", iconColor: "#059669" },
@@ -95,6 +95,7 @@ export function MetricCard({ label, value, icon: Icon, tone = "blue" }) {
   return (
     <article
       className="admin-task-metric-card"
+      data-tone={tone}
       style={{ backgroundColor: toneStyle.backgroundColor }}
     >
       <span className="admin-task-metric-icon" style={{ color: toneStyle.iconColor || toneStyle.color }}>
@@ -103,6 +104,7 @@ export function MetricCard({ label, value, icon: Icon, tone = "blue" }) {
       <div className="min-w-0 flex-1">
         <p className="admin-task-metric-label">{label}</p>
         <p className="admin-task-metric-value">{value}</p>
+        {showSubLabel && subLabel ? <p className="admin-task-metric-note">{subLabel}</p> : null}
       </div>
     </article>
   );

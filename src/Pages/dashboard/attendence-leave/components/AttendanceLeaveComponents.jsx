@@ -1,5 +1,6 @@
 /* eslint-disable react/prop-types, react-refresh/only-export-components */
 import React from "react";
+import { Card, CardContent } from "@components/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@components/components/ui/button";
 import {
@@ -184,11 +185,11 @@ export function Panel({ children, className = "" }) {
   return <section className={`rounded-lg border border-border bg-card text-card-foreground shadow-sm ${className}`}>{children}</section>;
 }
 
-export function SectionTitle({ icon: Icon, children, action }) {
+export function SectionTitle({ icon: Icon, children, action, tone, className = "" }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
-      <h2 className="flex items-center gap-2 text-sm font-medium text-foreground">
-        <Icon className="h-4 w-4 text-[#f97316]" />
+    <div className={["atl-section-header", className].filter(Boolean).join(" ")} data-tone={tone}>
+      <h2 className="atl-section-heading">
+        <Icon className="atl-section-icon" aria-hidden="true" />
         {children}
       </h2>
       {action}
@@ -198,23 +199,27 @@ export function SectionTitle({ icon: Icon, children, action }) {
 
 export function SummaryCard({ icon: Icon, label, value, sub, tone = "green" }) {
   const tones = {
-    green: "bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",
-    blue: "bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300",
-    orange: "bg-orange-100 text-orange-700 dark:bg-orange-400/15 dark:text-orange-300",
-    red: "bg-red-100 text-red-700 dark:bg-red-400/15 dark:text-red-300",
-    purple: "bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300",
+    green: ['payroll-stat-card-emerald', 'payroll-stat-icon-emerald'],
+    blue: ['payroll-stat-card-blue', 'payroll-stat-icon-blue'],
+    orange: ['payroll-stat-card-orange', 'payroll-stat-icon-orange'],
+    red: ['atl-stat-card-red', 'atl-stat-icon-red'],
+    purple: ['payroll-stat-card-violet', 'payroll-stat-icon-violet'],
+    gray: ['atl-stat-card-neutral', 'atl-stat-icon-neutral'],
   };
+  const [cardTone, iconTone] = tones[tone] || tones.gray;
   return (
-    <Panel className="flex min-h-[82px] items-center gap-3 p-3">
-      <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${tones[tone]}`}>
-        <Icon className="h-5 w-5" strokeWidth={1.8} />
-      </div>
-      <div className="min-w-0">
-        <p className="atl-summary-label">{displayText(label)}</p>
-        <p className="atl-summary-value">{displayText(value)}</p>
-        <p className={`atl-summary-note ${tone === "red" ? "atl-summary-note-alert" : ""}`}>{displayText(sub)}</p>
-      </div>
-    </Panel>
+    <Card className={`payroll-stat-card ${cardTone}`}>
+      <CardContent className="payroll-stat-content">
+        <div className={`payroll-stat-icon ${iconTone}`}>
+          <Icon size={18} aria-hidden="true" />
+        </div>
+        <div className="min-w-0">
+          <p className="payroll-stat-label">{displayText(label)}</p>
+          <p className="payroll-stat-value">{displayText(value)}</p>
+          <p className="payroll-stat-note">{displayText(sub)}</p>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -237,28 +242,25 @@ export function TodayPanel({ attendance, duty }) {
     ["Status", <StatusPill key="attendance-status" tone={statusTone(presenceStatus)}>{presenceStatus}</StatusPill>],
     ["Shift Time", `${formatShiftTime(shiftStartTime, DEFAULT_SHIFT_START_TIME)} - ${formatShiftTime(shiftEndTime, DEFAULT_SHIFT_END_TIME)}`],
     ["Check-In Time", <><span className={isLate ? "text-orange-600" : "text-emerald-600"}>{formatTime(attendance.checkInTime)}</span> {attendance.checkInTime && <StatusPill tone={isLate ? "orange" : "green"}>{isLate ? "Late" : "In Time"}</StatusPill>}</>],
-    ["Check-Out Time", <><span>{formatTime(attendance.checkOutTime)}</span> {isTooEarly && <StatusPill tone="orange">Too Early</StatusPill>} {!attendance.checkOutTime && <StatusPill tone="orange">Not Checked Out</StatusPill>}</>],
+    ["Check-Out Time", <><span>{formatTime(attendance.checkOutTime)}</span> {isTooEarly && <StatusPill tone="orange">Too Early</StatusPill>} {attendance.checkInTime && !attendance.checkOutTime && <StatusPill tone="orange">Not Checked Out</StatusPill>}</>],
     ["Location", <> {text(locationLabel)}</>],
   ];
   return (
-    <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
-      <Panel>
-        <SectionTitle icon={CalendarCheck}>Today&apos;s Attendance</SectionTitle>
-        <div className="grid gap-x-10 gap-y-3 p-4 md:grid-cols-2">
+    <div className="atl-today-grid">
+      <Panel className="atl-overview-panel">
+        <SectionTitle icon={CalendarCheck} tone="blue">Today&apos;s Attendance</SectionTitle>
+        <div className="atl-overview-rows">
           {rows.map(([label, value]) => (
-            <React.Fragment key={label}>
-              <p className="text-xs text-foreground">{label}</p>
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-foreground">{value}</div>
-            </React.Fragment>
+            <InfoRow key={label} label={label} value={value} />
           ))}
         </div>
       </Panel>
-      <Panel className="bg-blue-50/50 dark:bg-blue-400/5">
-        <SectionTitle icon={BriefcaseBusiness}>Today&apos;s Duty</SectionTitle>
-        <div className="space-y-4 p-4 text-xs">
+      <Panel className="atl-overview-panel">
+        <SectionTitle icon={BriefcaseBusiness} tone="amber">Today&apos;s Duty</SectionTitle>
+        <div className="atl-overview-rows">
           <InfoRow label="Duty Type" value={<StatusPill tone="blue">{text(duty.dutyType)}</StatusPill>} />
           <InfoRow label="Department" value={text(duty.department)} />
-          <InfoRow label="Reporting Manager" value={<>{text(duty.reportingManager)}<br /><span className="text-muted-foreground">{text(duty.managerRole)}</span></>} />
+          <InfoRow label="Reporting Manager" value={<span>{text(duty.reportingManager)}{duty.managerRole && <><br /><span className="text-muted-foreground">{text(duty.managerRole)}</span></>}</span>} />
           <InfoRow label="Remarks" value={text(duty.remarks)} />
         </div>
       </Panel>
@@ -268,9 +270,9 @@ export function TodayPanel({ attendance, duty }) {
 
 export function InfoRow({ label, value }) {
   return (
-    <div className="grid grid-cols-[140px_1fr] gap-3">
+    <div className="atl-overview-row">
       <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium text-foreground">{value}</span>
+      <span className="atl-overview-value">{value}</span>
     </div>
   );
 }
@@ -281,6 +283,7 @@ export function AttendanceTable({
   monthFilterControl,
   title = "Monthly Attendance",
   showFullReportButton = false,
+  showDownload = true,
   onViewFullReport,
   onAddCorrection,
   loadAttendanceDetail,
@@ -295,7 +298,7 @@ export function AttendanceTable({
         action={
           <div className="flex items-center gap-2">
             {monthFilterControl}
-            <button className="hidden items-center gap-2 rounded-md border border-border px-3 py-1.5 text-xs md:flex"><Download className="h-3.5 w-3.5" />Download</button>
+            {showDownload && <Button type="button" variant="custom" size="sm"><Download className="h-3.5 w-3.5" />Download</Button>}
           </div>
         }
       >
@@ -606,9 +609,9 @@ export function RightRail({ health, quickActions, alerts, note, setActiveTab, mo
   const healthTotal = presentDays + absentDays + leaveDays;
   const healthPercent = healthTotal ? Math.round((presentDays / healthTotal) * 100) : null;
   const healthItems = [
-    { name: "Present", value: presentDays, color: "hsl(var(--chart-2))" },
-    { name: "Absent", value: absentDays, color: "hsl(var(--chart-5))" },
-    { name: "Leaves", value: leaveDays, color: "hsl(var(--chart-4))" },
+    { name: "Present", value: presentDays, color: "var(--atl-health-present)" },
+    { name: "Absent", value: absentDays, color: "var(--atl-health-absent)" },
+    { name: "Leaves", value: leaveDays, color: "var(--atl-health-leave)" },
   ];
   const visibleHealthItems = healthItems.filter((item) => item.value > 0);
   const getAlertMeta = (alert = {}) => {
@@ -622,14 +625,15 @@ export function RightRail({ health, quickActions, alerts, note, setActiveTab, mo
 
   return (
     <aside className="space-y-4">
-      <Panel>
+      <Panel className="atl-overview-panel atl-health-panel">
         <SectionTitle
+          tone="green"
           icon={HeartPulse}
           action={<span className="text-xs font-medium text-muted-foreground">{displayText(monthLabel, "Current Month")}</span>}
         >
           Attendance Health
         </SectionTitle>
-        <div className="grid grid-cols-[126px_1fr] items-center gap-4 p-4 text-xs">
+        <div className="atl-health-content">
           <div className="relative h-28 w-28">
             {visibleHealthItems.length ? (
               <ResponsiveContainer width="100%" height="100%">
@@ -640,8 +644,10 @@ export function RightRail({ health, quickActions, alerts, note, setActiveTab, mo
                     nameKey="name"
                     cx="50%"
                     cy="50%"
-                    innerRadius={34}
-                    outerRadius={52}
+                    innerRadius={36}
+                    outerRadius={48}
+                    startAngle={227}
+                    endAngle={-47}
                     paddingAngle={4}
                     cornerRadius={8}
                     stroke="hsl(var(--card))"
@@ -664,7 +670,7 @@ export function RightRail({ health, quickActions, alerts, note, setActiveTab, mo
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full w-full rounded-full border-[10px] border-muted" />
+              <svg viewBox="0 0 120 120" className="atl-health-empty" aria-hidden="true"><circle cx="60" cy="60" r="42" pathLength="100" fill="none" stroke="currentColor" strokeWidth="12" strokeLinecap="round" strokeDasharray="76 24" transform="rotate(133 60 60)" /></svg>
             )}
             <div className="pointer-events-none absolute inset-0 grid place-items-center">
               <div className="text-center">

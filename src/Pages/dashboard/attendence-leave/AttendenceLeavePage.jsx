@@ -1176,7 +1176,7 @@ export default function AttendenceLeavePage() {
         />
       </header>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-6">
+      <div className="payroll-stat-grid">
         {cardConfig.map((card) => <SummaryCard key={card.label} {...card} />)}
       </div>
 
@@ -1198,7 +1198,7 @@ export default function AttendenceLeavePage() {
                   <AttendanceTable
                     rows={latestAttendanceRows}
                     monthLabel={monthLabel}
-                    monthFilterControl={<MonthFilterControl filters={filters} onFilterChange={setFilters} />}
+                    showDownload={false}
                     loadAttendanceDetail={loadAttendanceRecordDetail}
                     showFullReportButton
                     onViewFullReport={() => setActiveTab("monthly")}
@@ -1210,7 +1210,7 @@ export default function AttendenceLeavePage() {
                 <AttendanceTable
                   rows={monthlyRows}
                   monthLabel={monthLabel}
-                  monthFilterControl={<MonthFilterControl filters={filters} onFilterChange={setFilters} />}
+                  monthFilterControl={<MonthFilterControl className="atl-month-filter" filters={filters} onFilterChange={setFilters} />}
                   loadAttendanceDetail={loadAttendanceRecordDetail}
                   onAddCorrection={openCorrectionDialogForAttendance}
                 />
@@ -1265,13 +1265,14 @@ export default function AttendenceLeavePage() {
                   monthFilterControl={(
                     <div className="flex items-center gap-2">
                       <MonthFilterControl
+                        className="atl-month-filter"
                         filters={correctionFilters}
                         onFilterChange={(updater) => {
                           setCorrectionFilters(updater);
                           setCorrectionPage(1);
                         }}
                       />
-                      <Button type="button" variant="outline" size="sm" className="hidden h-8 gap-2 text-xs md:inline-flex">
+                      <Button type="button" variant="custom" size="sm" className="h-8 gap-2 text-xs">
                         <Download className="h-3.5 w-3.5" />
                         Download
                       </Button>
@@ -2143,15 +2144,15 @@ function RecentCorrectionsList({
 
   return (
     <Panel className="min-w-0 overflow-hidden">
-      <SectionTitle icon={FilePenLine} action={monthFilterControl}>Correction Requests</SectionTitle>
-      <div className="grid gap-3 border-b border-border p-4 sm:grid-cols-2">
-        <div className="grid gap-1.5 text-xs">
+      <SectionTitle icon={FilePenLine} className="atl-correction-header" action={(
+        <div className="atl-correction-toolbar">
+        <div className="atl-correction-filter">
           <span className="font-medium text-foreground">Status</span>
           <Select
             value={filters.status || "all"}
             onValueChange={(value) => onFilterChange("status", value === "all" ? "" : value)}
           >
-            <SelectTrigger className="h-10 text-xs">
+            <SelectTrigger className="h-8 text-xs">
               <SelectValue placeholder="All Statuses" />
             </SelectTrigger>
             <SelectContent>
@@ -2160,13 +2161,13 @@ function RecentCorrectionsList({
             </SelectContent>
           </Select>
         </div>
-        <div className="grid gap-1.5 text-xs">
+        <div className="atl-correction-filter">
           <span className="font-medium text-foreground">Correction Type</span>
           <Select
             value={filters.targetType || "Attendance"}
             onValueChange={(value) => onFilterChange("targetType", value)}
           >
-            <SelectTrigger className="h-10 text-xs">
+            <SelectTrigger className="h-8 text-xs">
               <SelectValue placeholder="Select correction type" />
             </SelectTrigger>
             <SelectContent>
@@ -2174,7 +2175,9 @@ function RecentCorrectionsList({
             </SelectContent>
           </Select>
         </div>
-      </div>
+          {monthFilterControl}
+        </div>
+      )}>Correction Requests</SectionTitle>
       <div className="max-w-full overflow-hidden">
         <table className="w-full table-fixed text-left text-xs">
           <colgroup>
@@ -2631,7 +2634,7 @@ function LeaveBalanceSummary({
             <h2 className="text-lg font-semibold text-foreground">Leave Balance</h2>
           </div>
           <div className="mt-4">
-            <MonthFilterControl filters={filters} onFilterChange={onFilterChange} />
+            <MonthFilterControl className="atl-month-filter" filters={filters} onFilterChange={onFilterChange} />
           </div>
         </div>
         <div className="grid min-w-0 sm:grid-cols-2 xl:grid-cols-4">

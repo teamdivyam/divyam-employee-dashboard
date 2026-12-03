@@ -22,8 +22,8 @@ import {
   ClipboardList,
   Eye,
   FileText,
-  Info,
   Loader2,
+  Pencil,
   Plus,
   RotateCcw,
   Search,
@@ -44,7 +44,6 @@ import {
   formatDate,
   IconPill,
   MetricCard,
-  TableButton,
 } from "./components/WorkPanelUI";
 import {
   PRIORITY_BADGE_CLASS,
@@ -594,7 +593,7 @@ export default function MyTasksPage() {
   };
 
   return (
-    <div className="relative min-h-[calc(100vh-4rem)]">
+    <div className="my-tasks-page relative min-h-[calc(100vh-4rem)]">
       <div className="min-h-[calc(100vh-4rem)] bg-background p-2 text-foreground md:p-3">
         <div className="mx-auto max-w-[1500px] space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
@@ -604,6 +603,7 @@ export default function MyTasksPage() {
                 label={label}
                 value={value}
                 subLabel={subLabel}
+                showSubLabel
                 icon={Icon}
                 tone={tone}
               />
@@ -628,6 +628,7 @@ export default function MyTasksPage() {
                 <Button
                   variant="custom"
                   size="sm"
+                  className="employee-task-create-button"
                   onClick={() => setIsAddTaskOpen(true)}
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -765,20 +766,20 @@ export default function MyTasksPage() {
                 <DataTable
                 compact
                 zebra
-                headerAlign="center"
-                bodyAlign="center"
+                headerAlign="left"
+                bodyAlign="left"
                 columnWidths={filters.tab === "completed"
-                  ? ["16%", "8%", "10%", "10%", "10%", "10%", "9%", "9%", "10%", "8%"]
-                  : ["20%", "9%", "9%", "12%", "12%", "9%", "9%", "10%", "10%"]}
+                  ? ["16%", "8%", "12%", "12%", "10%", "10%", "9%", "9%", "10%", "4%"]
+                  : ["20%", "9%", "12%", "15%", "12%", "9%", "9%", "10%", "4%"]}
                 emptyText="No tasks found."
                 headers={[
-                  <span key="task-title" className="block pl-12 text-left">Task Title</span>,
+                  <span key="task-title" className="employee-task-title-heading">Task Title</span>,
                   "Task Type",
                   <span key="linked-to" className="block text-left">Linked To</span>,
                   ...(filters.tab === "completed"
-                    ? [<span key="assigned-by" className="block text-left">Assigned By</span>, <span key="assigned-to" className="block text-left">Assigned To</span>]
+                    ? [<span key="assigned-by" className="employee-task-assignee-heading">Assigned By</span>, <span key="assigned-to" className="employee-task-assignee-heading">Assigned To</span>]
                     : [
-                        <span key="task-person" className="block text-left">{filters.tab === "pending_acceptance"
+                        <span key="task-person" className="employee-task-assignee-heading">{filters.tab === "pending_acceptance"
                           ? "Request With"
                           : filters.tab === "requests_sent"
                             ? "Assigned To"
@@ -791,8 +792,8 @@ export default function MyTasksPage() {
                   <span key="due-date" className="block text-left">Due Date</span>,
                   "Priority",
                   "Status",
-                  <span key="progress" className="mx-auto grid w-fit grid-cols-[64px_32px] items-center gap-2"><span className="text-center">Progress</span><span aria-hidden="true" /></span>,
-                  <span key="action" className="mx-auto grid w-fit grid-cols-[64px_24px] items-center gap-1"><span className="text-center">Action</span><span aria-hidden="true" /></span>,
+                  <span key="progress" className="grid w-fit grid-cols-[64px_32px] items-center gap-2"><span className="text-center">Progress</span><span aria-hidden="true" /></span>,
+                  <span key="action" className="block text-right">Action</span>,
                 ]}
                 rows={tasks.map((task) => {
                   const dueDateNote = getDueDateNote(
@@ -801,6 +802,7 @@ export default function MyTasksPage() {
                     task.completedOn,
                     task.submittedOn,
                   );
+                  const isViewOnly = ["Completed", "Cancelled", "Rejected"].includes(task.status);
                   const isSelfTask = task.taskType === "Self Task";
                   const isTaskCreator =
                     String(task.createdBy) === String(currentEmployee?._id);
@@ -809,7 +811,7 @@ export default function MyTasksPage() {
                     (filters.tab === "pending_acceptance" && isTaskCreator);
 
                   const assignedByCell = (
-                    <div className="flex w-fit items-center gap-2 text-left">
+                    <div className="employee-task-assignee flex w-fit items-center gap-2 text-left">
                       <Avatar className="h-7 w-7">
                         <AvatarImage
                           src={getAvatarUrl(
@@ -828,7 +830,7 @@ export default function MyTasksPage() {
                   );
 
                   const assignedToCell = (
-                    <div className="flex w-fit items-center gap-2 text-left">
+                    <div className="employee-task-assignee flex w-fit items-center gap-2 text-left">
                       <Avatar className="h-7 w-7">
                         <AvatarImage
                           src={getAvatarUrl(
@@ -849,7 +851,7 @@ export default function MyTasksPage() {
                   return [
                     <button
                       type="button"
-                      className="ml-3 flex w-fit items-center gap-3 text-left"
+                      className="employee-task-title-button"
                       onClick={() => openTaskDetail(task)}
                     >
                       <IconPill
@@ -857,7 +859,7 @@ export default function MyTasksPage() {
                         tone={getTaskStatusTone(task.status)}
                       />
                       <span>
-                        <span className="block font-semibold text-foreground">
+                        <span className="employee-task-title-text">
                           {getDisplayTaskTitle(task.taskTitle)}
                         </span>
                         {filters.tab === "collaborating" ? (
@@ -874,7 +876,7 @@ export default function MyTasksPage() {
                     </span>,
                     <button
                       type="button"
-                      className="block w-full text-left"
+                      className="employee-task-linked-to block w-full text-left"
                       onClick={() => openRelatedItem(task)}
                       title={
                         task.relatedTo?.type === "Event"
@@ -882,11 +884,11 @@ export default function MyTasksPage() {
                           : undefined
                       }
                     >
-                      <p className="font-semibold">
-                        {task.relatedTo?.name || "—"}
-                      </p>
+                      {task.relatedTo?.name ? (
+                        <p className="font-semibold">{task.relatedTo.name}</p>
+                      ) : null}
                       <p className="text-xs text-muted-foreground">
-                        {task.relatedTo?.type}
+                        {task.relatedTo?.type || "Internal"}
                       </p>
                     </button>,
                     ...(filters.tab === "completed"
@@ -918,7 +920,7 @@ export default function MyTasksPage() {
                         }
                       >
                         <SelectTrigger
-                          className={`relative mx-auto h-6 w-20 justify-center gap-0 rounded border-0 px-2 py-0.5 text-xs font-medium shadow-none [&>svg]:absolute [&>svg]:right-1 [&>svg]:h-3 [&>svg]:w-3 ${PRIORITY_BADGE_CLASS[task.priority] || ""}`}
+                          className={`relative h-6 w-20 justify-center gap-0 rounded border-0 px-2 py-0.5 text-xs font-medium shadow-none [&>svg]:absolute [&>svg]:right-1 [&>svg]:h-3 [&>svg]:w-3 ${PRIORITY_BADGE_CLASS[task.priority] || ""}`}
                         >
                           <SelectValue />
                         </SelectTrigger>
@@ -936,8 +938,8 @@ export default function MyTasksPage() {
                       </span>
                     ),
                     <TaskStatusPill status={getDisplayTaskStatus(task)} uniformWidth />,
-                    <div className="mx-auto grid w-fit grid-cols-[64px_32px] items-center gap-2">
-                      <div className="h-1.5 w-16 rounded-full bg-muted">
+                    <div className="grid w-fit grid-cols-[64px_32px] items-center gap-2">
+                      <div className="employee-task-progress-track h-1.5 w-16 rounded-full bg-muted">
                         <div
                           className="h-1.5 rounded-full bg-primary"
                           style={{ width: `${task.progressPercent ?? 0}%` }}
@@ -947,15 +949,18 @@ export default function MyTasksPage() {
                         {task.progressPercent ?? 0}%
                       </span>
                     </div>,
-                    <div className="mx-auto grid w-fit grid-cols-[64px_24px] items-center gap-1">
+                    <div className="employee-task-action">
                       <div className="relative">
-                        <TableButton compact onClick={() => openTaskDetail(task)}>
-                          {["Completed", "Cancelled", "Rejected"].includes(
-                            task.status,
-                          )
-                            ? "View"
-                            : "Update"}
-                        </TableButton>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="employee-task-action-button"
+                          aria-label={isViewOnly ? "View task" : "Update task"}
+                          title={isViewOnly ? "View task" : "Update task"}
+                          onClick={() => openTaskDetail(task)}
+                        >
+                          {isViewOnly ? <Eye aria-hidden="true" /> : <Pencil aria-hidden="true" />}
+                        </Button>
                         {Math.max(
                           unreadCountByTask.get(String(task._id)) || 0,
                           unreadCountByTask.get(String(task.taskId)) || 0,
@@ -963,7 +968,7 @@ export default function MyTasksPage() {
                           <span className="pointer-events-none absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-background bg-red-500" />
                         ) : null}
                       </div>
-                      <span aria-hidden="true" />
+
                     </div>,
                   ];
                 })}
@@ -1028,14 +1033,7 @@ export default function MyTasksPage() {
               </div>
             </div>
 
-            <div className="flex items-start gap-2 border-t border-border bg-blue-50 p-2 text-xs text-blue-700 dark:bg-blue-400/10 dark:text-blue-300">
-              <Info className="mt-0.5 h-4 w-4 shrink-0" />
-              <p>
-                Company tasks, work requests, self tasks and system-linked work
-                appear here. Keep your progress updated and submit work for
-                review on time.
-              </p>
-            </div>
+
           </section>
         </div>
       </div>

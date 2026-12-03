@@ -123,8 +123,8 @@ function ReminderPicker({ date, time, onChange }) {
       <PopoverContent align="start" sideOffset={6} className="w-[340px] max-w-[calc(100vw-2rem)] space-y-3 p-3">
         <div><h4 className="text-base font-semibold text-foreground">Set Reminder</h4></div>
         <div className="grid grid-cols-2 gap-2">
-          <div className="space-y-1"><Label className="text-xs text-muted-foreground">Reminder Date</Label><Input type="date" min={toTaskDateInputValue()} value={draftDate} onChange={(event) => setDraftDate(event.target.value)} className="h-9 text-xs" /></div>
-          <div className="space-y-1"><Label className="text-xs text-muted-foreground">Reminder Time</Label><Input type="time" value={draftTime} onChange={(event) => setDraftTime(event.target.value)} className="h-9 text-xs" /></div>
+          <div className="space-y-1"><Label className="employee-task-field-label text-xs text-muted-foreground">Reminder Date</Label><Input type="date" min={toTaskDateInputValue()} value={draftDate} onChange={(event) => setDraftDate(event.target.value)} className="h-9 text-xs" /></div>
+          <div className="space-y-1"><Label className="employee-task-field-label text-xs text-muted-foreground">Reminder Time</Label><Input type="time" value={draftTime} onChange={(event) => setDraftTime(event.target.value)} className="h-9 text-xs" /></div>
         </div>
         <p className="text-[11px] text-muted-foreground">Reminder notifications will be sent at the selected date and time.</p>
         <div className="flex justify-end gap-2 border-t border-border pt-2.5">
@@ -145,9 +145,9 @@ const requiresAcceptance = (creatorRole, ownerRole) => {
 function SectionBar({ index, tone, title, summary, open = true, onToggle }) {
   const style = TONES[tone];
   return (
-    <button type="button" onClick={onToggle} className={`flex min-h-9 w-full items-center gap-2 rounded-t-lg border px-3 py-1.5 text-left transition-colors ${style.bar}`}>
+    <button type="button" onClick={onToggle} className={`flex min-h-9 w-full items-center gap-2 rounded-t-lg border px-3 py-2 text-left transition-colors ${style.bar}`}>
       <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white ${style.badge}`}>{index}</span>
-      <span className="text-sm font-semibold">{title}</span>
+      <span className="text-base font-semibold">{title}</span>
       {summary ? <span className="ml-auto hidden max-w-[55%] truncate text-xs font-medium sm:block">{summary}</span> : <span className="ml-auto" />}
       {onToggle ? open ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" /> : null}
     </button>
@@ -157,7 +157,7 @@ function SectionBar({ index, tone, title, summary, open = true, onToggle }) {
 function Field({ label, required, helper, children }) {
   return (
     <div className="space-y-0.5">
-      <Label className="text-sm font-semibold text-foreground">{label}{required ? <span className="text-red-500"> *</span> : null}</Label>
+      <Label className="employee-task-field-label text-sm font-semibold text-foreground">{label}{required ? <span className="text-red-500"> *</span> : null}</Label>
       {children}
       {helper ? <p className="text-xs leading-4 text-muted-foreground">{helper}</p> : null}
     </div>
@@ -392,33 +392,22 @@ export default function AddTaskDialog({ open, onOpenChange, task, setTask, creat
       <DialogContent className="flex max-h-[112vh] w-[calc(100%-1rem)] max-w-none origin-center !scale-[0.8] flex-col gap-0 overflow-hidden rounded-xl border-border p-0 shadow-2xl [&_input]:!text-sm [&_textarea]:!text-sm [&_[role=combobox]]:!text-sm sm:max-w-[1100px]">
         <DialogHeader className="shrink-0 px-4 pb-2.5 pt-3 text-left">
           <DialogTitle className="text-xl font-semibold tracking-tight">Task Details</DialogTitle>
-          <p className="text-xs text-muted-foreground">Create your own task or assign work to another employee.</p>
-          <div className="mt-2 grid gap-2 rounded-lg border border-border bg-background px-3 py-2 sm:grid-cols-2">
-            <div className="flex items-center gap-2">
-              <Avatar className="h-8 w-8">
-                <AvatarImage src={getAvatarUrl(currentEmployee?.profileImage?.smallUrl)} alt={currentEmployee?.name} />
-                <AvatarFallback className="bg-blue-900 text-[10px] font-semibold text-white">{getInitials(currentEmployee?.name) || "?"}</AvatarFallback>
-              </Avatar>
-              <div><p className="text-xs text-muted-foreground">Created By</p><p className="text-sm font-semibold">{currentEmployee?.name || "—"}</p></div>
-            </div>
-            <div className="flex items-center gap-2 sm:border-l sm:border-border sm:pl-5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300"><CalendarCheck className="h-4 w-4" /></span>
-              <div><p className="text-xs text-muted-foreground">Created On</p><p className="text-sm font-semibold">{formatDate(new Date())}</p></div>
-            </div>
-          </div>
         </DialogHeader>
 
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit}>
-          <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto bg-muted/10 p-2 sm:px-3 sm:py-2.5">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/10 p-2 sm:px-3 sm:py-2.5">
             <section>
               <SectionBar index={1} tone="blue" title="Task Type" summary={isWorkRequest ? "Assign Task" : "Self Task"} />
               <div className="rounded-b-lg border border-t-0 border-blue-200 bg-background p-2 dark:border-blue-400/30">
                 <RadioGroup value={task.taskType} onValueChange={changeTaskType} className="grid gap-3 sm:grid-cols-2">
                   {[["Self Task", UserRound, "Create a task for yourself."], ["Work Request", Users, "Assign work to another employee."]].map(([value, Icon, description]) => (
-                    <label key={value} className={`flex min-h-[48px] cursor-pointer items-start gap-2 rounded-lg border p-2 transition-colors ${task.taskType === value ? "border-blue-500 bg-blue-50/60 shadow-sm dark:bg-blue-400/10" : "border-border hover:bg-muted/40"}`}>
+                    <label key={value} className={`flex min-h-[50px] cursor-pointer items-center gap-2 rounded-lg border p-2 transition-colors ${task.taskType === value ? "border-blue-500 bg-blue-50/60 shadow-sm dark:bg-blue-400/10" : "border-border hover:bg-muted/40"}`}>
                       <RadioGroupItem value={value} className="mt-0.5" />
                       <Icon className="mt-0.5 h-4 w-4 text-blue-600" />
-                      <span><span className="block text-sm font-semibold">{value === "Work Request" ? "Assign Task" : value}</span><span className="text-xs text-muted-foreground">{description}</span></span>
+                      <span>
+                        <span className="block text-base font-medium text-black/80">{value === "Work Request" ? "Assign Task" : value}</span>
+                        {/* <span className="text-xs text-muted-foreground">{description}</span> */}
+                      </span>
                     </label>
                   ))}
                 </RadioGroup>
@@ -503,12 +492,11 @@ export default function AddTaskDialog({ open, onOpenChange, task, setTask, creat
             })}
 
             <Button type="button" variant="outline" className="h-8 w-full justify-start gap-2 border-dashed border-blue-300 text-sm font-medium text-blue-600" onClick={addTask} disabled={task.tasks.length >= 10}><Plus className="h-3.5 w-3.5" />Add Another Task</Button>
-            <div className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50/60 px-2.5 py-1.5 text-xs leading-4 text-blue-700 dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-300"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>Owners and collaborators can add work updates, complete checklist items and upload proof. Reviewers are notified and can complete the task or request rework.</span></div>
           </div>
 
-          <DialogFooter className="shrink-0 border-t border-border bg-background px-4 py-1.5">
-            <Button type="button" variant="outline" className="h-8 px-4 text-sm" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" variant="custom" className="h-8 gap-2 px-3 text-[13px] font-semibold" disabled={createTaskMutation.isPending}>
+          <DialogFooter className="border-t border-border bg-background px-4 py-1.5">
+            <Button type="button" variant="outline" className="h-10 px-4 text-base" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="submit" variant="custom" className="h-10 gap-2 px-3 text-base font-semibold" disabled={createTaskMutation.isPending}>
               {createTaskMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               {task.tasks.length > 1
                 ? `${isWorkRequest ? "Assign" : "Create"} ${task.tasks.length} ${isWorkRequest ? "Tasks" : "Self Tasks"}`
