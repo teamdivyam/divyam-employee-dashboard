@@ -813,7 +813,7 @@ export default function TaskDetailDialog({
       <div className="shrink-0 border-b border-border bg-background p-4">
         <DialogHeader>
           <DialogTitle>Task Detail & Update</DialogTitle>
-          <DialogDescription>Update progress, share work details or submit your work for review.</DialogDescription>
+          {/* <DialogDescription>Update progress, share work details or submit your work for review.</DialogDescription> */}
         </DialogHeader>
       </div>
 
@@ -1645,9 +1645,7 @@ export default function TaskDetailDialog({
                       </button>
                     </div>
                   );
-                }) : !proofFiles.length ? (
-                  <p className="text-xs text-muted-foreground">No attachments yet.</p>
-                ) : null}
+                }) : null}
                 {proofFiles.length ? (
                   <div className="flex flex-wrap gap-1">
                     {proofFiles.map((file, index) => (

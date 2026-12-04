@@ -114,17 +114,17 @@ function ReminderPicker({ date, time, onChange }) {
   return (
     <Popover modal open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" className="h-9 w-full justify-start gap-2 px-3 text-xs font-normal">
-          <CalendarCheck className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <Button type="button" variant="outline" className="create-task-control create-task-reminder h-9 w-full justify-start gap-2 px-3 text-xs font-normal">
           <span className={date && time ? "truncate text-foreground" : "truncate text-muted-foreground"}>{formatReminderValue(date, time)}</span>
-          <Clock className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
+          <CalendarCheck className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
+          <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} className="w-[340px] max-w-[calc(100vw-2rem)] space-y-3 p-3">
         <div><h4 className="text-base font-semibold text-foreground">Set Reminder</h4></div>
         <div className="grid grid-cols-2 gap-2">
-          <div className="space-y-1"><Label className="employee-task-field-label text-xs text-muted-foreground">Reminder Date</Label><Input type="date" min={toTaskDateInputValue()} value={draftDate} onChange={(event) => setDraftDate(event.target.value)} className="h-9 text-xs" /></div>
-          <div className="space-y-1"><Label className="employee-task-field-label text-xs text-muted-foreground">Reminder Time</Label><Input type="time" value={draftTime} onChange={(event) => setDraftTime(event.target.value)} className="h-9 text-xs" /></div>
+          <div className="space-y-1"><Label className="employee-task-field-label text-xs text-muted-foreground">Reminder Date</Label><Input type="date" min={toTaskDateInputValue()} value={draftDate} onChange={(event) => setDraftDate(event.target.value)} className="create-task-control h-9 text-xs" /></div>
+          <div className="space-y-1"><Label className="employee-task-field-label text-xs text-muted-foreground">Reminder Time</Label><Input type="time" value={draftTime} onChange={(event) => setDraftTime(event.target.value)} className="create-task-control h-9 text-xs" /></div>
         </div>
         <p className="text-[11px] text-muted-foreground">Reminder notifications will be sent at the selected date and time.</p>
         <div className="flex justify-end gap-2 border-t border-border pt-2.5">
@@ -389,7 +389,7 @@ export default function AddTaskDialog({ open, onOpenChange, task, setTask, creat
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[112vh] w-[calc(100%-1rem)] max-w-none origin-center !scale-[0.8] flex-col gap-0 overflow-hidden rounded-xl border-border p-0 shadow-2xl [&_input]:!text-sm [&_textarea]:!text-sm [&_[role=combobox]]:!text-sm sm:max-w-[1100px]">
+      <DialogContent className="flex max-h-[112vh] w-[calc(100%-1rem)] max-w-none origin-center !scale-[0.8] flex-col gap-0 overflow-hidden rounded-xl border-border p-0 shadow-2xl sm:max-w-[1100px]">
         <DialogHeader className="shrink-0 px-4 pb-2.5 pt-3 text-left">
           <DialogTitle className="text-xl font-semibold tracking-tight">Task Details</DialogTitle>
         </DialogHeader>
@@ -420,15 +420,15 @@ export default function AddTaskDialog({ open, onOpenChange, task, setTask, creat
                 <Field label="Primary Owner" required helper="The primary owner is responsible for completing this task.">
                   {isWorkRequest ? (
                     <Select value={task.primaryOwnerId} onValueChange={handlePrimaryOwnerChange}>
-                      <SelectTrigger className="h-9 text-xs"><SelectValue placeholder={employeesQuery.isFetching ? "Loading..." : "Select employee"} /></SelectTrigger>
+                      <SelectTrigger className="create-task-control h-9 text-xs"><SelectValue placeholder={employeesQuery.isFetching ? "Loading..." : "Select employee"} /></SelectTrigger>
                       <SelectContent>{employees.map((employee) => <SelectItem key={employee._id} value={employee._id}><EmployeeOption employee={employee} /></SelectItem>)}</SelectContent>
                     </Select>
-                  ) : <div className="flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm"><UserRound className="h-4 w-4 text-emerald-600" />{currentEmployee?.name || "You"}</div>}
+                  ) : <div className="create-task-control create-task-owner flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm"><UserRound className="h-4 w-4 text-emerald-600" />{currentEmployee?.name || "You"}</div>}
                 </Field>
 
                 <Field label="Collaborators (Optional)" helper="Collaborators can view, contribute and add updates.">
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild><Button type="button" variant="outline" className="h-9 w-full justify-start gap-2 text-sm"><Plus className="h-4 w-4" />Add Collaborators ({selectedCollaborators.length})</Button></DropdownMenuTrigger>
+                    <DropdownMenuTrigger asChild><Button type="button" variant="outline" className="create-task-control h-9 w-full justify-start gap-2 text-sm"><Plus className="h-4 w-4" />Add Collaborators ({selectedCollaborators.length})</Button></DropdownMenuTrigger>
                     <DropdownMenuContent className="max-h-72 w-72 overflow-y-auto" align="start">
                       {employees.filter((employee) => String(employee._id) !== String(task.primaryOwnerId) && String(employee._id) !== currentEmployeeId).map((employee) => (
                         <DropdownMenuCheckboxItem key={employee._id} checked={task.collaboratorIds.includes(employee._id)} onCheckedChange={() => toggleCollaborator(employee._id)} onSelect={(event) => event.preventDefault()}><EmployeeOption employee={employee} /></DropdownMenuCheckboxItem>
@@ -440,7 +440,7 @@ export default function AddTaskDialog({ open, onOpenChange, task, setTask, creat
 
                 <Field label="Reviewer / Reporting Head (Optional)" helper="This person can review, complete or request rework.">
                   <Select value={task.reviewerId || "none"} onValueChange={(value) => updateRoot("reviewerId", value === "none" ? "" : value)}>
-                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select reviewer" /></SelectTrigger>
+                    <SelectTrigger className="create-task-control h-9 text-xs"><SelectValue placeholder="Select reviewer" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">No reviewer</SelectItem>
                       {currentEmployeeId && currentEmployeeId !== effectivePrimaryOwnerId ? <SelectItem value={currentEmployeeId}><EmployeeOption employee={{ ...currentEmployee, name: `${currentEmployee?.name} (You)` }} /></SelectItem> : null}
@@ -461,27 +461,27 @@ export default function AddTaskDialog({ open, onOpenChange, task, setTask, creat
                   {isOpen ? (
                     <div className="space-y-2 rounded-b-lg border border-t-0 border-violet-200 bg-background p-2.5 dark:border-violet-400/30">
                       <div className="grid gap-x-2.5 gap-y-1.5 sm:grid-cols-2">
-                        <Field label="Task Title" required><Input data-task-client-id={item.clientId} data-task-field="title" value={item.taskTitle} maxLength={30} onChange={(event) => updateTask(item.clientId, { taskTitle: event.target.value })} placeholder="Enter task title" className="h-9 text-xs" /><p className="text-right text-[11px] text-muted-foreground">{item.taskTitle.length} / 30</p></Field>
-                        <Field label="Linked To (Optional)"><Input value={item.relatedTo} onChange={(event) => updateTask(item.clientId, { relatedTo: event.target.value })} placeholder="Enter linked item" className="h-9 text-xs" /></Field>
-                        <Field label="Due Date" required><Input data-task-client-id={item.clientId} data-task-field="dueDate" type="date" min={toTaskDateInputValue()} value={item.dueDate} onChange={(event) => updateTask(item.clientId, { dueDate: event.target.value })} className="h-9 text-xs" /></Field>
-                        <Field label="Due Time (Optional)"><Input type="time" value={item.dueTime} onChange={(event) => updateTask(item.clientId, { dueTime: event.target.value })} className="h-9 text-xs" /></Field>
-                        <Field label="Priority"><Select value={item.priority} onValueChange={(value) => updateTask(item.clientId, { priority: value })}><SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger><SelectContent>{["High", "Medium", "Low"].map((priority) => <SelectItem key={priority} value={priority}>{priority}</SelectItem>)}</SelectContent></Select></Field>
+                        <Field label="Task Title" required><Input data-task-client-id={item.clientId} data-task-field="title" value={item.taskTitle} maxLength={30} onChange={(event) => updateTask(item.clientId, { taskTitle: event.target.value })} placeholder="Enter task title" className="create-task-control h-9 text-xs" /><p className="text-right text-[11px] text-muted-foreground">{item.taskTitle.length} / 30</p></Field>
+                        <Field label="Linked To (Optional)"><Input value={item.relatedTo} onChange={(event) => updateTask(item.clientId, { relatedTo: event.target.value })} placeholder="Enter linked item" className="create-task-control h-9 text-xs" /></Field>
+                        <Field label="Due Date" required><Input data-task-client-id={item.clientId} data-task-field="dueDate" type="date" min={toTaskDateInputValue()} value={item.dueDate} onChange={(event) => updateTask(item.clientId, { dueDate: event.target.value })} className="create-task-control h-9 text-xs" /></Field>
+                        <Field label="Due Time (Optional)"><Input type="time" value={item.dueTime} onChange={(event) => updateTask(item.clientId, { dueTime: event.target.value })} className="create-task-control h-9 text-xs" /></Field>
+                        <Field label="Priority"><Select value={item.priority} onValueChange={(value) => updateTask(item.clientId, { priority: value })}><SelectTrigger className="create-task-control h-9 text-xs"><SelectValue /></SelectTrigger><SelectContent>{["High", "Medium", "Low"].map((priority) => <SelectItem key={priority} value={priority}>{priority}</SelectItem>)}</SelectContent></Select></Field>
                         <Field label="Reminder (Optional)"><ReminderPicker date={item.reminderDate} time={item.reminderTime} onChange={(value) => updateTask(item.clientId, value)} /></Field>
-                        <Field label="Task Instructions (Optional)"><Textarea value={item.instructions} maxLength={500} onChange={(event) => updateTask(item.clientId, { instructions: event.target.value })} placeholder="Add instructions, requirements or important details..." className="h-14 min-h-14 resize-none text-xs" /><p className="text-right text-[11px] text-muted-foreground">{item.instructions.length}/500</p></Field>
-                        <Field label="Expected Outcome" required><Textarea data-task-client-id={item.clientId} data-task-field="expectedOutcome" value={item.expectedOutcome} maxLength={300} onChange={(event) => updateTask(item.clientId, { expectedOutcome: event.target.value })} placeholder="What should be the final result or output?" className="h-14 min-h-14 resize-none text-xs" /><p className="text-right text-[11px] text-muted-foreground">{item.expectedOutcome.length}/300</p></Field>
+                        <Field label="Task Instructions (Optional)"><Textarea value={item.instructions} maxLength={500} onChange={(event) => updateTask(item.clientId, { instructions: event.target.value })} placeholder="Add instructions, requirements or important details..." className="create-task-control h-14 min-h-14 resize-none text-xs" /><p className="text-right text-[11px] text-muted-foreground">{item.instructions.length}/500</p></Field>
+                        <Field label="Expected Outcome" required><Textarea data-task-client-id={item.clientId} data-task-field="expectedOutcome" value={item.expectedOutcome} maxLength={300} onChange={(event) => updateTask(item.clientId, { expectedOutcome: event.target.value })} placeholder="What should be the final result or output?" className="create-task-control h-14 min-h-14 resize-none text-xs" /><p className="text-right text-[11px] text-muted-foreground">{item.expectedOutcome.length}/300</p></Field>
                       </div>
 
                       <div className="rounded-lg border border-blue-100 bg-blue-50/30 p-2 dark:border-blue-400/20 dark:bg-blue-400/5">
                         <div className="mb-2 flex items-center gap-2"><CheckSquare className="h-4 w-4 text-blue-600" /><p className="text-sm font-semibold text-blue-700 dark:text-blue-300">Checklist <span className="font-normal text-muted-foreground">(Optional)</span></p></div>
-                        <div className="space-y-2">{item.checklist.map((checklistItem) => <div key={checklistItem.id} className="flex items-center gap-2"><Checkbox disabled /><Input data-task-client-id={item.clientId} data-task-field="checklist" data-checklist-item-id={checklistItem.id} value={checklistItem.text} maxLength={200} onChange={(event) => updateChecklistItem(item.clientId, checklistItem.id, event.target.value)} placeholder="Checklist item" className="h-9 bg-background text-sm" /><Button type="button" variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground" onClick={() => removeChecklistItem(item.clientId, checklistItem.id)}><X className="h-4 w-4" /></Button></div>)}</div>
+                        <div className="space-y-2">{item.checklist.map((checklistItem) => <div key={checklistItem.id} className="flex items-center gap-2"><Checkbox disabled /><Input data-task-client-id={item.clientId} data-task-field="checklist" data-checklist-item-id={checklistItem.id} value={checklistItem.text} maxLength={200} onChange={(event) => updateChecklistItem(item.clientId, checklistItem.id, event.target.value)} placeholder="Checklist item" className="create-task-control h-9 bg-background text-sm" /><Button type="button" variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground" onClick={() => removeChecklistItem(item.clientId, checklistItem.id)}><X className="h-4 w-4" /></Button></div>)}</div>
                         <Button type="button" variant="ghost" size="sm" className="mt-2 h-8 gap-1 text-xs text-blue-600" onClick={() => addChecklistItem(item.clientId)}><Plus className="h-4 w-4" />Add checklist item</Button>
                       </div>
 
                       <div>
                         <SectionBar index={taskIndex * 2 + 4} tone="amber" title={`Work Requirement & Attachments (Task ${taskIndex + 1})`} summary={`${item.completionRequirement} • ${item.attachments.length} file${item.attachments.length === 1 ? "" : "s"}`} />
                         <div className="grid gap-2 rounded-b-lg border border-t-0 border-amber-200 p-2.5 dark:border-amber-400/30 md:grid-cols-2">
-                          <Field label="Completion Requirement" required helper="This must be satisfied before the task can be submitted."><Select value={item.completionRequirement} onValueChange={(value) => updateTask(item.clientId, { completionRequirement: value })}><SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger><SelectContent>{COMPLETION_REQUIREMENTS.map((requirement) => <SelectItem key={requirement} value={requirement}>{requirement}</SelectItem>)}</SelectContent></Select></Field>
-                          <Field label="Reference Attachments" helper={`${item.attachments.length} of 5 files added (Max 30 MB each)`}><label className="flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-blue-300 text-xs font-medium text-blue-600 transition-colors hover:bg-blue-50 dark:hover:bg-blue-400/10"><Paperclip className="h-4 w-4" />Add Files<input type="file" multiple className="hidden" onChange={(event) => { addFiles(item.clientId, event.target.files); event.target.value = ''; }} /></label>{item.attachments.length ? <div className="mt-1.5 flex flex-wrap gap-1">{item.attachments.map((file, fileIndex) => <span key={`${file.name}-${fileIndex}`} className="inline-flex max-w-full items-center gap-1 rounded-md bg-muted px-2 py-1 text-[10px]"><FileText className="h-3 w-3 shrink-0" /><span className="max-w-40 truncate">{file.name}</span><button type="button" aria-label={`Remove ${file.name}`} onClick={() => updateTask(item.clientId, { attachments: item.attachments.filter((_, index) => index !== fileIndex) })}><X className="h-3 w-3" /></button></span>)}</div> : null}</Field>
+                          <Field label="Completion Requirement" required helper="This must be satisfied before the task can be submitted."><Select value={item.completionRequirement} onValueChange={(value) => updateTask(item.clientId, { completionRequirement: value })}><SelectTrigger className="create-task-control h-9 text-xs"><SelectValue /></SelectTrigger><SelectContent>{COMPLETION_REQUIREMENTS.map((requirement) => <SelectItem key={requirement} value={requirement}>{requirement}</SelectItem>)}</SelectContent></Select></Field>
+                          <Field label="Reference Attachments" helper={`${item.attachments.length} of 5 files added (Max 30 MB each)`}><label className="create-task-control create-task-attachment flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-blue-300 text-xs font-medium text-blue-600 transition-colors hover:bg-blue-50 dark:hover:bg-blue-400/10"><Paperclip className="h-4 w-4" />Add Files<input type="file" multiple className="hidden" onChange={(event) => { addFiles(item.clientId, event.target.files); event.target.value = ''; }} /></label>{item.attachments.length ? <div className="mt-1.5 flex flex-wrap gap-1">{item.attachments.map((file, fileIndex) => <span key={`${file.name}-${fileIndex}`} className="inline-flex max-w-full items-center gap-1 rounded-md bg-muted px-2 py-1 text-[10px]"><FileText className="h-3 w-3 shrink-0" /><span className="max-w-40 truncate">{file.name}</span><button type="button" aria-label={`Remove ${file.name}`} onClick={() => updateTask(item.clientId, { attachments: item.attachments.filter((_, index) => index !== fileIndex) })}><X className="h-3 w-3" /></button></span>)}</div> : null}</Field>
                         </div>
                       </div>
                       {task.tasks.length > 1 ? <div className="flex justify-end"><Button type="button" variant="ghost" size="sm" className="h-8 gap-1 text-xs text-red-600" onClick={() => removeTask(item.clientId)}><Trash2 className="h-4 w-4" />Remove task</Button></div> : null}

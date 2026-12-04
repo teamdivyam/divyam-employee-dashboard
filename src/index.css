@@ -3207,3 +3207,40 @@ input[type="number"]::-webkit-outer-spin-button {
     @apply mt-1 text-[8px] text-muted-foreground;
   }
 }
+
+
+/* Create Task controls: two extra pixels above and below each field value. */
+.create-task-control.create-task-control {
+  height: 40px;
+  padding-block: 10px;
+  font-size: 15px;
+}
+
+input.create-task-control.create-task-control {
+  padding-block: 6px;
+}
+
+textarea.create-task-control.create-task-control {
+  height: 60px;
+  min-height: 60px;
+}
+
+.create-task-owner.create-task-owner,
+.create-task-attachment.create-task-attachment {
+  padding-block: 2px;
+}
+
+.create-task-reminder.create-task-reminder,
+.create-task-attachment.create-task-attachment {
+  font-size: 13px;
+}
+
+/* Keep native picker buttons at the trailing edge. */
+.create-task-control:is([type="date"], [type="time"])::-webkit-datetime-edit {
+  flex: 1;
+}
+
+.create-task-control:is([type="date"], [type="time"])::-webkit-calendar-picker-indicator {
+  margin-left: auto;
+  margin-right: 0;
+}
