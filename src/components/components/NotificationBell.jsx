@@ -170,7 +170,7 @@ export function NotificationBell({ mode = "all" }) {
       </button>
 
       {isOpen && (
-        <div className={`fixed top-14 z-50 w-[340px] origin-top-right animate-in overflow-hidden rounded-xl border border-border/80 bg-popover text-popover-foreground shadow-2xl ring-1 ring-black/5 fade-in-0 zoom-in-95 duration-150 dark:ring-white/10 ${isReminderMode ? "right-16" : "right-6"}`}>
+        <div className={`fixed top-14 z-50 w-[480px] origin-top-right animate-in overflow-hidden rounded-xl border border-border/80 bg-popover text-popover-foreground shadow-2xl ring-1 ring-black/5 fade-in-0 zoom-in-95 duration-150 dark:ring-white/10 ${isReminderMode ? "right-16" : "right-6"}`}>
           <div className="flex items-center justify-between px-3.5 py-2.5">
             <div className="flex items-center gap-2">
               <p className="text-[13px] font-semibold text-foreground">{isReminderMode ? "Task Reminders" : "Notifications"}</p>
