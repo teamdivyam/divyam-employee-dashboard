@@ -27,6 +27,7 @@ import FormSectionHeader from "./expense-form/FormSectionHeader";
 import FormSelectField from "./expense-form/FormSelectField";
 import ReadOnlyAmount from "./expense-form/ReadOnlyAmount";
 import LinkedToSelect from "./expense-form/LinkedToSelect";
+import VendorLookupField from "./expense-form/VendorLookupField";
 
 export default function AddExpenseDialog({
   open,
@@ -228,6 +229,19 @@ export default function AddExpenseDialog({
                   />
                 </div>
               </CompactField>
+              {open && form.category === "Vendor Payment" ? (
+                <VendorLookupField
+                  key={`${form.expenseFor}-${form.linkedTo}`}
+                  eventId={form.expenseFor === "Event" ? linkedId : undefined}
+                  value={form.vendorSelection}
+                  error={errors.vendor}
+                  disabled={isCorrection || submitting}
+                  onSelect={(vendor) => {
+                    onFieldChange("vendorSelection", vendor);
+                    onFieldChange("paidTo", vendor.vendorName);
+                  }}
+                />
+              ) : null}
               <CompactField label="Paid To / Vendor" error={errors.paidTo}>
                 <Input
                   value={form.paidTo}

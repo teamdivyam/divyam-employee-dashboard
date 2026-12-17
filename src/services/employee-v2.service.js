@@ -106,6 +106,9 @@ const EmployeeV2Service = {
 
     /** ---------------------------- EXPENSE Routes ------------------------------ */
 
+    getExpenseEventVendors: ({ eventId, signal }) =>
+        employeeV2Request.get(`/expense/events/${encodeURIComponent(eventId)}/vendors`, { signal }),
+
     getExpenseAdvances: ({ employeeId, expenseFor, eventId, clientId, signal } = {}) =>
         employeeV2Request.get("/expense/advances", {
             params: {

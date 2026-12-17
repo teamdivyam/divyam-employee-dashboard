@@ -317,11 +317,19 @@ export default function MyExpensesPage() {
     setExpenseForm((current) => ({
       ...current,
       [field]: value,
+      ...(["expenseFor", "linkedTo", "category"].includes(field) && current[field] !== value ? {
+        vendorSelection: undefined,
+        ...(current.vendorSelection && current.paidTo === current.vendorSelection.vendorName ? { paidTo: "" } : {}),
+      } : {}),
       ...((field === "expenseFor" && current.expenseFor !== value) ? { linkedTo: "", linkedToName: "", advanceExpense: "" } : {}),
       ...((field === "linkedTo" && current.linkedTo !== value) ? { advanceExpense: "" } : {}),
       ...((field === "paymentSource" && value !== "Office Expense Advance") ? { advanceExpense: "" } : {}),
     }));
-    setExpenseErrors((current) => ({ ...current, [field]: undefined }));
+    setExpenseErrors((current) => ({
+      ...current,
+      [field]: undefined,
+      ...(["vendorSelection", "expenseFor", "linkedTo", "category"].includes(field) ? { vendor: undefined } : {}),
+    }));
     setExpenseFormError("");
   };
 
@@ -350,6 +358,7 @@ export default function MyExpensesPage() {
   const submitExpense = (status) => {
     const payload = {
       ...expenseForm,
+      vendor: expenseForm.category === "Vendor Payment" ? expenseForm.vendorSelection?.vendor || "" : "",
       monthPeriod: expenseForm.expenseDate.slice(0, 7),
       ...(status ? { status } : {}),
     };

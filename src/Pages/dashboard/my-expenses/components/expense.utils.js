@@ -93,6 +93,11 @@ export function createExpenseFormFromExpense(expense = {}) {
       ? ""
       : String(expense.expenseAmount),
     paidTo: expense.paidTo || "",
+    vendorSelection: expense.vendor ? {
+      vendor: expense.vendor._id || expense.vendor,
+      vendorName: expense.vendor.vendorName || expense.paidTo || "Selected vendor",
+      assignmentId: expense.vendorAssignment?._id || expense.vendorAssignment,
+    } : undefined,
     businessPurpose: expense.businessPurpose || "",
     supportingNote: expense.supportingNote || "",
     attachments: [],
@@ -104,6 +109,7 @@ export function buildExpenseFormData(payload) {
   ["expenseName", "monthPeriod", "expenseFor", "paymentSource", "expenseAmount"].forEach((field) => formData.append(field, String(payload[field])));
   formData.append("expenseDate", payload.expenseDate instanceof Date ? payload.expenseDate.toISOString().slice(0, 10) : payload.expenseDate);
   if (payload.status) formData.append("status", payload.status);
+  if (payload.vendor !== undefined) formData.append("vendor", payload.vendor || "");
   ["linkedTo", "advanceExpense", "paidTo", "businessPurpose", "supportingNote"].forEach((field) => { if (payload[field]?.trim()) formData.append(field, payload[field].trim()); });
   if (payload.category) formData.append("category", payload.category);
   (payload.attachments || []).forEach((file) => formData.append("attachments", file));

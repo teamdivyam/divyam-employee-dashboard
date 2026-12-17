@@ -42,6 +42,7 @@ export const expenseFormSchema = Joi.object({
   paymentSource: Joi.string().valid(...PAYMENT_SOURCE_OPTIONS.slice(1)).required().messages({ "any.only": "Select a payment source", "string.empty": "Payment source is required" }),
   expenseAmount: Joi.number().min(0.01).required().messages({ "number.base": "Enter a valid expense amount", "number.min": "Expense amount must be at least 0.01", "any.required": "Expense amount is required" }),
   paidTo: optionalText,
+  vendor: objectId.allow("", null).optional().messages({ "string.hex": "Select a valid vendor", "string.length": "Select a valid vendor" }),
   businessPurpose: optionalText,
   supportingNote: optionalText,
   attachments: attachmentSchema,
