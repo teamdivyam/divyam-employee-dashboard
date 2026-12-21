@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getCurrentLocation } from "../../../utils/getCurrentLocation";
 import { toast } from "sonner";
 import {
   AttendanceTable,
@@ -350,31 +351,6 @@ function isSameAttendanceMinute(firstValue, secondValue) {
     && firstDate.getMinutes() === secondDate.getMinutes();
 }
 
-function getCurrentLocationPayload() {
-  if (!navigator.geolocation) {
-    return Promise.reject(new Error("Location is not supported by this browser"));
-  }
-
-  return new Promise((resolve, reject) => {
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const latitude = Number(coords.latitude.toFixed(7));
-        const longitude = Number(coords.longitude.toFixed(7));
-
-        resolve({
-          type: "Corporate Office",
-          name: "Office",
-          address: `${latitude}, ${longitude}`,
-          latitude,
-          longitude,
-        });
-      },
-      (error) => reject(new Error(error.message || "Unable to capture location")),
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
-    );
-  });
-}
-
 export default function AttendenceLeavePage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState(() => {
@@ -531,19 +507,21 @@ export default function AttendenceLeavePage() {
 
   const actionMutation = useMutation({
     mutationFn: async (action) => {
-      const location = await getCurrentLocationPayload();
+      const location = await getCurrentLocation();
       const isCheckIn = action === "checkIn";
 
       return EmployeeV2Service.markAttendancePunch({
         punchType: isCheckIn ? "Check_In" : "Check_Out",
-        ...(isCheckIn ? { dutyType: "Office Duty" } : {}),
+        dutyType: "Office Duty",
         location,
-        notes: null,
       });
     },
     onSuccess: (response) => {
       toast.success(response.data?.message || "Attendance updated");
       const punchData = response.data?.data || {};
+      if (punchData.punch?.location?.requiresReview) {
+        toast.warning("Your attendance has been recorded and flagged for review.");
+      }
       queryClient.setQueryData(["attendance-me-today"], (current = {}) => ({
         ...current,
         attendanceRecord: punchData.attendanceRecord || current.attendanceRecord || null,
@@ -554,7 +532,12 @@ export default function AttendenceLeavePage() {
       queryClient.invalidateQueries({ queryKey: ["attendance-leave-history"] });
       queryClient.invalidateQueries({ queryKey: ["attendance-leave-balance"] });
     },
-    onError: (error) => toast.error(error.response?.data?.message || error.message || "Unable to update attendance"),
+    onError: (error) => {
+      const networkError = error.isAxiosError && !error.response;
+      toast.error(error.response?.data?.message || (networkError
+        ? "Check your internet connection and refresh attendance status."
+        : error.message || "Unable to mark attendance."));
+    },
   });
 
   const leaveMutation = useMutation({
@@ -727,7 +710,7 @@ export default function AttendenceLeavePage() {
   const todayAttendance = todayData.attendanceRecord || {};
   const punches = Array.isArray(todayData.punches) ? todayData.punches : [];
   const lastPunch = punches.at(-1);
-  const punchLocation = lastPunch?.location || punches[0]?.location || null;
+  const punchLocation = lastPunch?.location || null;
   const workSchedule = todayData.workSchedule || {};
   const normalizedTodayAttendance = {
     ...todayAttendance,
@@ -738,6 +721,7 @@ export default function AttendenceLeavePage() {
     checkOutTime: todayAttendance.lastCheckOut,
     workingMinutes: todayAttendance.workingMinutes,
     workingHours: formatWorkingMinutes(todayAttendance.workingMinutes),
+    punches,
     location: punchLocation,
     locationType: punchLocation?.type,
     locationName: punchLocation?.name,
@@ -1098,6 +1082,7 @@ export default function AttendenceLeavePage() {
   };
 
   const submitAttendanceAction = (action) => {
+    if (actionMutation.isPending) return;
     if (attendanceLocked) {
       toast.error("Attendance is locked for payroll");
       return;

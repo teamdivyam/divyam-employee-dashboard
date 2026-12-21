@@ -243,7 +243,7 @@ export function TodayPanel({ attendance, duty }) {
     ["Shift Time", `${formatShiftTime(shiftStartTime, DEFAULT_SHIFT_START_TIME)} - ${formatShiftTime(shiftEndTime, DEFAULT_SHIFT_END_TIME)}`],
     ["Check-In Time", <><span className={isLate ? "text-orange-600" : "text-emerald-600"}>{formatTime(attendance.checkInTime)}</span> {attendance.checkInTime && <StatusPill tone={isLate ? "orange" : "green"}>{isLate ? "Late" : "In Time"}</StatusPill>}</>],
     ["Check-Out Time", <><span>{formatTime(attendance.checkOutTime)}</span> {isTooEarly && <StatusPill tone="orange">Too Early</StatusPill>} {attendance.checkInTime && !attendance.checkOutTime && <StatusPill tone="orange">Not Checked Out</StatusPill>}</>],
-    ["Location", <> {text(locationLabel)}</>],
+    ["Last punch location", <span key="location">{locationLabel || (attendance.punches?.length ? "Location unavailable" : "Captured at check-in")}</span>],
   ];
   return (
     <div className="atl-today-grid">
@@ -375,6 +375,7 @@ function AttendanceDetailDialog({ attendance, loadAttendanceDetail, onOpenChange
   const attendanceId = attendance?._id || attendance?.id || "";
   const detailQuery = useQuery({
     queryKey: ["attendance-record-detail", attendanceId],
+    staleTime: 0,
     queryFn: () => loadAttendanceDetail(attendanceId),
     enabled: Boolean(attendanceId && loadAttendanceDetail),
     retry: false,
@@ -448,7 +449,7 @@ function AttendanceDetailDialog({ attendance, loadAttendanceDetail, onOpenChange
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               <AttendanceDetailValue label="Location Type" value={firstDetailValue(detailAttendance.locationType, location.type)} />
               <AttendanceDetailValue label="Location Name" value={firstDetailValue(detailAttendance.locationName, location.name)} />
-              <AttendanceDetailValue label="Address" value={firstDetailValue(detailAttendance.locationAddress, location.address, location.locationAddress)} />
+              <AttendanceDetailValue label="Address" value={firstDetailValue(detailAttendance.locationAddress, location.address, location.locationAddress, location.addressStatus === "Pending" ? "Fetching address..." : location.name)} />
             </div>
             <div className="mt-3 grid gap-3 border-t border-border/70 pt-3 sm:grid-cols-2">
               <AttendanceDetailValue label="Latitude" value={latitude} />
@@ -522,6 +523,24 @@ function AttendanceDetailValue({ label, value }) {
   );
 }
 
+function formatDistance(meters) {
+  return meters >= 1000 ? (meters / 1000).toFixed(2) + " km" : Math.round(meters) + " m";
+}
+
+function PunchLocationDetails({ location }) {
+  const { distanceInMeters, allowedRadiusInMeters, accuracy, requiresReview, isWithinRadius } = location;
+  return (
+    <div className="atl-location-details">
+      {distanceInMeters != null && <span>Distance {formatDistance(distanceInMeters)}</span>}
+      {allowedRadiusInMeters != null && <span>Allowed radius {formatDistance(allowedRadiusInMeters)}</span>}
+      {accuracy != null && <span>GPS accuracy &plusmn;{formatDistance(accuracy)}</span>}
+      {isWithinRadius === false && <StatusPill tone="red">Outside permitted area</StatusPill>}
+      {requiresReview ? <StatusPill tone="orange">Review required</StatusPill> :
+        isWithinRadius === true && <StatusPill tone="green">Verified location</StatusPill>}
+    </div>
+  );
+}
+
 function PunchActivityItem({ punch, index }) {
   const isCheckOut = String(punch.punchType || "").toLowerCase().includes("out");
   const PunchIcon = isCheckOut ? LogOut : LogIn;
@@ -534,7 +553,7 @@ function PunchActivityItem({ punch, index }) {
     punch.source,
     location.type,
     location.name,
-    location.address && location.address !== coordinates ? location.address : "",
+
   ]
     .filter(Boolean)
     .filter((value, valueIndex, values) => values.indexOf(value) === valueIndex)
@@ -557,7 +576,14 @@ function PunchActivityItem({ punch, index }) {
       </div>
       <div className="min-w-0 border-t border-border/60 pt-2 text-[11px] leading-5 text-muted-foreground sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0">
         <p className="truncate whitespace-nowrap" title={displayText(detailLine)}>{displayText(detailLine)}</p>
-        {coordinates && <p className="whitespace-nowrap">{coordinates}</p>}
+        <p className="break-words">{location.address || (location.addressStatus === "Pending"
+          ? "Fetching address..."
+          : !location.name && !coordinates ? "Location unavailable" : null)}</p>
+        <PunchLocationDetails location={location} />
+        {coordinates && (
+          <a className="text-primary underline underline-offset-2" href={`https://www.google.com/maps?q=${location.latitude},${location.longitude}`}
+            target="_blank" rel="noopener noreferrer">View Location</a>
+        )}
         {punch.notes && <p className="truncate whitespace-nowrap" title={punch.notes}>{punch.notes}</p>}
       </div>
     </div>
@@ -748,7 +774,7 @@ function RailStat({ label, value }) {
 export function HeaderActions({ onCheckIn, onCheckOut, onApplyLeave, setActiveTab, isBusy, visibleAttendanceAction = "checkIn" }) {
   const button = "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border px-4 py-3 text-xs font-medium disabled:opacity-60";
   return (
-    <div className="flex flex-nowrap items-center justify-end gap-3">
+    <div className="flex flex-wrap items-center justify-end gap-3">
       {visibleAttendanceAction === "hidden" ? null : visibleAttendanceAction === "completed" ? (
         <Button disabled className={`${button} border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300`}><CalendarCheck className="h-4 w-4" />Completed Today</Button>
       ) : visibleAttendanceAction === "checkOut" ? (

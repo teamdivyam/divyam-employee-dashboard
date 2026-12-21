@@ -25,6 +25,7 @@
   .atl-section-header[data-tone="amber"] .atl-section-icon { @apply text-amber-600 dark:text-amber-400; }
   .atl-section-header[data-tone="green"] { @apply border-emerald-100/80 bg-emerald-50/80 dark:border-emerald-900/30 dark:bg-emerald-950/20; }
   .atl-section-header[data-tone="green"] .atl-section-icon { @apply text-emerald-600 dark:text-emerald-400; }
+  .atl-location-details { @apply flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground empty:hidden; }
   .atl-overview-rows { @apply space-y-3.5 p-4 text-xs; }
   .atl-overview-row { @apply grid grid-cols-[minmax(100px,0.85fr)_minmax(0,1.15fr)] items-start gap-4; }
   .atl-overview-value { @apply flex min-w-0 flex-wrap items-center gap-2 break-words font-medium text-foreground; }
