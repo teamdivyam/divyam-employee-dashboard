@@ -514,6 +514,7 @@ export default function AttendenceLeavePage() {
         punchType: isCheckIn ? "Check_In" : "Check_Out",
         dutyType: "Office Duty",
         location,
+        notes: null,
       });
     },
     onSuccess: (response) => {

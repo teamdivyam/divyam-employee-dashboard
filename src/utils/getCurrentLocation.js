@@ -21,6 +21,6 @@ export const getCurrentLocation = () =>
         capturedAt: timestamp,
       }),
       ({ code }) => reject(new Error(locationErrors[code] || "Unable to retrieve your location.")),
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
     );
   });
