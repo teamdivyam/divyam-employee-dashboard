@@ -1,3 +1,4 @@
+import styles from "./AllocationRequirementWorkspace.module.css";
 import { loadSavedEventItemQuantities, visibleSavedEventQuantities } from "../savedEventItemQuantities.js";
 import { toast } from "sonner";
 import { linePlanningPayload } from "../allocationPlanning";
@@ -28,7 +29,7 @@ import { Checkbox } from "@components/components/ui/checkbox";
 
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@components/components/ui/select";
-import { Search, Calendar, User, ChevronRight, ArrowLeft, AlertTriangle, Plus, Loader2, Boxes, Package, Store, Flower2, CookingPot, UtensilsCrossed, ChefHat, HandPlatter, Container, MapPin, CheckCircle2, X, Info } from "lucide-react";
+import { Search, Calendar, User, ChevronRight, ArrowLeft, AlertTriangle, Plus, Loader2, Boxes, Package, Store, Flower2, CookingPot, UtensilsCrossed, ChefHat, HandPlatter, Container, MapPin, X, Info } from "lucide-react";
 
 import useEventInventoryService from "../useEventInventoryService";
 
@@ -114,9 +115,9 @@ const renderStatus = (status) => (
     {status || "—"}
   </Badge>
 );
-const renderImage = (image, name, preview = true) => (
-  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/80 bg-muted/30">
-    {image ? <ItemPreviewImage preview={preview} key={image} src={image} alt={name || "Inventory item"} className="h-full w-full object-cover" onError={(event) => {
+const renderImage = (image, name, isListItem = false) => (
+  <div className={`flex ${isListItem ? "h-16 w-16" : "h-14 w-14"} shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/80 bg-muted/30`}>
+    {image ? <ItemPreviewImage preview key={image} src={image} alt={name || "Inventory item"} className={`h-full w-full ${isListItem ? "object-contain" : "object-cover"}`} onError={(event) => {
       event.target.style.display = "none";
       event.target.nextElementSibling?.classList.remove("hidden");
     }} /> : null}
@@ -125,7 +126,7 @@ const renderImage = (image, name, preview = true) => (
 );
 
 export function AllocationRequirementWorkspace({
-  allocation, booking, onCancel, onSubmit, onActiveChange, onSourceAllocationChange, onPlanningChange,
+  allocation, booking, onCancel, onSubmit, onActiveChange, onSourceAllocationChange,
   initialSelections = [], persistedSelections = null, enableSourcePlanning = true, isPending = false, error = "", showLineNotes = true, defaultSourceLocation = "", highlightCategoryHeaders = false, compactHeader = false, submitDisabled = false,
 }) {
   const AdminV2Service = useEventInventoryService();
@@ -199,7 +200,7 @@ export function AllocationRequirementWorkspace({
   const submitButton = (<Button variant={compactHeader ? "custom" : "default"} form={requirementFormId} type="submit" disabled={isPending || submitDisabled || !selectedRequirements.some(selection => !selection.persisted) || selectedRequirements.some(selection => !selection.item || !selection.sourceLocation)} className="ml-auto h-9 w-full gap-1.5 text-xs sm:w-auto">{isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}{isPending ? "Saving…" : compactHeader ? "Add Items" : selectedRequirements.length ? `Add ${selectedRequirements.length} Selected ${selectedRequirements.length === 1 ? "Item" : "Items"}` : "Add Requirements"}</Button>);
 
   return (
-    <section aria-label="Add Requirement" className="flex h-[calc(100dvh-7rem)] min-h-0 min-w-0 flex-col gap-3 text-foreground">
+    <section aria-label="Add Requirement" className={`${styles.workspace} flex min-h-0 min-w-0 flex-col gap-3 text-foreground`}>
       {compactHeader ? (<>
       <Card aria-label="Add Requirement header" className="relative shrink-0 rounded-lg border-border bg-card shadow-sm">
         <div className="absolute right-2 top-2">
@@ -294,18 +295,9 @@ export function AllocationRequirementWorkspace({
             setValidationError(failure.message);
           }
         }} className="flex min-h-0 flex-1 flex-col gap-3">
-        {enableSourcePlanning && onPlanningChange && <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <Label htmlFor={`${requirementFormId}-required-from`} className="text-xs font-semibold">Required From</Label>
-          <Input id={`${requirementFormId}-required-from`} type="date" value={effectivePlanning?.requiredFrom || ""} onChange={event => onPlanningChange({ ...effectivePlanning, requiredFrom: event.target.value })} disabled={isPending} className="h-9 w-40 text-xs" aria-describedby={`${requirementFormId}-required-from-help`} />
-          <p id={`${requirementFormId}-required-from-help`} className="text-[11px] text-muted-foreground">Set this date to see eligible source events.</p>
-        </div>}
         <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)] gap-3 lg:grid-cols-3 lg:grid-rows-[auto_minmax(0,1fr)] 2xl:grid-cols-12 2xl:grid-rows-[minmax(0,1fr)]">
           <nav aria-label="Inventory categories" className="min-h-0 min-w-0 max-h-[35dvh] overflow-y-auto overscroll-contain lg:col-span-3 2xl:col-span-2 2xl:max-h-full col-start-1 row-start-1">
             <Card className="overflow-hidden border-border/80 bg-card shadow-none">
-              <div className="border-b border-primary/15 bg-primary/5 px-4 py-3">
-                <h2 className="text-sm font-semibold">Categories</h2>
-                <p className="mt-1 text-[11px] text-muted-foreground">All active inventory items</p>
-              </div>
               <div className="grid grid-cols-2 gap-2 p-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-1">
                 <button type="button" aria-pressed={activeCategory === null} onClick={() => setRequirementCategory(null)} className={`flex items-center justify-between gap-2 rounded-md border p-3 text-left text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${activeCategory === null ? "border-primary/30 bg-primary/10 text-primary" : "border-primary/15 bg-primary/5 text-primary hover:bg-primary/10"}`}>
                   <span className="flex items-center gap-2"><Boxes className="h-4 w-4 shrink-0" />All Categories</span>
@@ -326,7 +318,6 @@ export function AllocationRequirementWorkspace({
           <div className="row-start-3 flex min-h-0 min-w-0 flex-col gap-3 lg:col-span-2 lg:col-start-1 lg:row-start-2 2xl:col-span-7 2xl:col-start-3 2xl:row-start-1">
             <Card className="border-border/80 bg-card shadow-none shrink-0">
               <CardContent className="space-y-3 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-semibold">Choose Inventory Items</h2><span className="text-[11px] text-muted-foreground">Select across categories</span></div>
                 <div className="relative">
                   <Label htmlFor="requirement-catalog-search" className="sr-only">Search inventory by name</Label>
                   <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -336,7 +327,7 @@ export function AllocationRequirementWorkspace({
               </CardContent>
             </Card>
 
-            <div role="region" aria-label="Inventory item results" tabIndex={0} className="relative min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <div role="region" aria-label="Inventory item results" tabIndex={0} className={`${styles.results} relative min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>
             {catalogQuery.isFetching ? (
               <Card className="border-border/80 shadow-none"><CardContent role="status" className="flex items-center justify-center gap-2 py-12 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading inventory…</CardContent></Card>
             ) : catalogQuery.isError ? (
@@ -358,7 +349,7 @@ export function AllocationRequirementWorkspace({
                       <Label htmlFor={`requirement-category-${category}`} className="cursor-pointer text-[11px] font-semibold text-primary">Select shown ({entries.length})</Label>
                     </div>
                   </div>
-                  <div className="hidden grid-cols-[minmax(0,1fr)_88px_128px] border-b border-border/70 bg-muted pl-[42px] text-[11px] font-semibold text-foreground sm:grid [&>span]:border-l [&>span]:border-border/70 [&>span]:px-3 [&>span]:py-2"><span>Item</span><span className="text-center">Available Qty</span><span>Default Location</span></div>
+                  <div className="hidden grid-cols-[minmax(0,1fr)_88px_128px] border-b border-border/70 bg-muted pl-[42px] text-[11px] font-semibold text-foreground sm:grid [&>span]:border-l [&>span]:border-border/70 [&>span]:px-3 [&>span]:py-2"><span>Item</span><span className="text-center">Available</span><span>Default Location</span></div>
                   <div className="divide-y divide-border/70">
                     {entries.length === 0 && <p className="p-4 text-xs text-muted-foreground">No matching active items in this category.</p>}
                     {entries.map(item => {
@@ -368,13 +359,13 @@ export function AllocationRequirementWorkspace({
                           <Checkbox id={`requirement-item-${item._id}`} checked={checked} onCheckedChange={value => selectRequirementItems([item], value === true)} className="mx-3 mt-5 shrink-0 sm:mt-0" />
                           <div className="grid min-w-0 flex-1 grid-cols-2 sm:grid-cols-[minmax(0,1fr)_88px_128px] sm:items-stretch [&>div]:border-l [&>div]:border-border/70 [&>div]:px-3 [&>div]:py-2">
                             <div className="col-span-2 flex min-w-0 items-center gap-2.5 sm:col-span-1">
-                              {renderImage(item.image, item.name)}
+                              {renderImage(item.image, item.name, true)}
                               <div className="min-w-0">
-                                <Label htmlFor={`requirement-item-${item._id}`} className="cursor-pointer break-words text-xs font-semibold">{item.name || "—"}</Label>
+                                <Label htmlFor={`requirement-item-${item._id}`} className="cursor-pointer [overflow-wrap:anywhere] text-[13px] font-semibold">{item.name || "—"}</Label>
                                 {savedEventQuantities[item._id] > 0 && <p className="mt-1 text-[11px] text-muted-foreground"><span className="text-emerald-600 dark:text-emerald-400">Selected</span> · {savedEventQuantities[item._id]} qty</p>}
                               </div>
                             </div>
-                            <div className="flex flex-col justify-center text-center"><p className="text-[10px] text-muted-foreground sm:sr-only">Available Qty</p><p className={`mt-1 text-sm font-semibold tabular-nums sm:mt-0 ${item.stockStatus === "In Stock" ? "text-emerald-600 dark:text-emerald-400" : item.stockStatus === "Low Stock" ? "text-amber-600 dark:text-amber-400" : item.stockStatus === "Out of Stock" ? "text-rose-600 dark:text-rose-400" : ""}`}>{item.currentQuantity ?? "—"}</p></div>
+                            <div className="flex flex-col justify-center text-center"><p className="text-[10px] text-muted-foreground sm:sr-only">Available</p><p className={`mt-1 text-sm font-semibold tabular-nums sm:mt-0 ${item.stockStatus === "In Stock" ? "text-emerald-600 dark:text-emerald-400" : item.stockStatus === "Low Stock" ? "text-amber-600 dark:text-amber-400" : item.stockStatus === "Out of Stock" ? "text-rose-600 dark:text-rose-400" : ""}`}>{item.currentQuantity ?? "—"}</p></div>
                             <div className="flex flex-col justify-center"><p className="text-[10px] text-muted-foreground sm:sr-only">Default Location</p><p className="mt-1 flex items-center gap-1 text-[11px] sm:mt-0"><MapPin className="h-3 w-3 shrink-0 text-muted-foreground" />{allocationLabel(item.defaultLocation)}</p></div>
                           </div>
                         </div>

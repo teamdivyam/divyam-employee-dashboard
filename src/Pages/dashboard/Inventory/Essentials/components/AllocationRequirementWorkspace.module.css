@@ -1,0 +1,17 @@
+.workspace {
+  height: auto;
+}
+
+.results {
+  max-height: 60dvh;
+}
+
+@media (min-width: 1024px) {
+  .workspace {
+    height: calc(100dvh - 7rem);
+  }
+
+  .results {
+    max-height: none;
+  }
+}

@@ -166,10 +166,26 @@ export default function DetailAssignedEventPage() {
       </div>
     );
 
+  // Keep assigned-event loading and access checks ahead of the standalone view.
+  if (isInventory && searchParams.get("action") === "add-company-requirement") {
+    return (
+      <div className="crm-page min-w-0 px-3 pb-3 pt-2 sm:px-4 sm:pb-4 lg:px-5 lg:pb-5">
+        <Outlet
+          context={{
+            booking,
+            bookingQuery,
+            openBookingEdit: () => setBookingFormOpen(true),
+            openBookingSnapshotEdit: () => setBookingFormOpen(true),
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div ref={inventoryScrollRef} data-event-inventory-page={isInventory || undefined} className="crm-page relative h-[calc(100dvh-4rem)] min-w-0 overflow-auto [&_input[placeholder^='Search']::placeholder]:text-xs [&_input[placeholder^='Search']:focus-visible]:border-primary [&_input[type='search']::placeholder]:text-xs [&_input[type='search']:focus-visible]:border-primary">
       <div className={isInventory ? "contents" : "sticky top-0 z-20 space-y-3 bg-background p-3 pb-4 sm:p-4 lg:p-5 lg:pb-4"}>
-        <div data-event-locked-header={isInventory || undefined} className={isInventory ? "sticky top-0 z-30 bg-background p-3 pb-0 sm:p-4 sm:pb-0 lg:p-5 lg:pb-0" : ""}>
+        <div data-event-locked-header={isInventory || undefined} className={isInventory ? `sticky top-0 z-30 bg-background px-3 sm:px-4 lg:px-5 ${searchParams.get("action") === "add-company-requirement" ? "pt-2" : "pt-3 sm:pt-4 lg:pt-5"}` : ""}>
         <EventBookingClientHeader
           booking={booking}
           onAssignTask={() =>

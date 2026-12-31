@@ -1,9 +1,9 @@
 import EventInventoryScrollTable from './components/EventInventoryScrollTable';
 /* eslint-disable react/prop-types */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Boxes, CalendarDays, Clock, Eye, Loader2, Plus, Search } from 'lucide-react';
-import { useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
 import AdminService from '../../../services/event-booking-workspace.service';
@@ -223,6 +223,7 @@ function EventInventoryPanel({ eventId, booking, data, onAdd, onView }) {
 export default function EventInventoryPage() {
   const { eventId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedRequirement, setSelectedRequirement] = useState(null);
@@ -234,7 +235,10 @@ export default function EventInventoryPage() {
     if (open) next.set('action', 'add-company-requirement');
     else next.delete('action');
     next.delete('tab'); // Return to this event's Company requirements.
-    setSearchParams(next, { replace: !open });
+    setSearchParams(next, {
+      replace: !open,
+      state: open ? { companyRequirementReturn: location.pathname } : null,
+    });
   };
   const [vendorRequirementOpen, setVendorRequirementOpen] = useState(false);
 
@@ -387,7 +391,10 @@ export default function EventInventoryPage() {
           companyRequirementMode
           initialEvent={booking}
           RequirementWorkspace={AllocationRequirementWorkspace}
-          onBack={() => setCompanyAllocationPage(false)}
+          onBack={() => {
+            if (location.state?.companyRequirementReturn === location.pathname) navigate(-1);
+            else setCompanyAllocationPage(false);
+          }}
           onCreated={async () => {
             setCompanyAllocationPage(false);
             await queryClient.invalidateQueries({ queryKey: ["inventoryv2-allocations"] });
